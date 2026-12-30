@@ -1,0 +1,124 @@
+"""Sales recruiting and conversion. Native records keep their own document permissions."""
+import re
+from datetime import date
+import frappe
+from workbench_actions import STAFF,COMPANY
+from .records import entries,fetch,put,require,stamp,text
+
+OPENING='HR-OPN-2026-0001'
+ROLE='销售代表（演示）'
+LEGACY='candidate.hr065@example.com'
+def lock(kind,key,perm='read'):
+    doc=frappe.get_doc(kind,key,for_update=True)
+    doc.check_permission(perm)
+    return doc
+
+def base(app,source,resume):
+    return dict(id=app.name,name=app.applicant_name,email=app.email_id,resume=resume,
+                source=source,stage='applied',screen='',interview='',interviewer='',
+                reason='',opening=OPENING,offer='',employee='',number='',code='',owner='',
+                joined='',events=[],role=ROLE)
+
+def list_candidates():
+    docs=frappe.get_list('Job Applicant',filters={'job_title':OPENING},
+        fields=['name','applicant_name','email_id','cover_letter','status'],limit_page_length=0)
+    saved={r['id']:r for r in entries('hire')}
+    result=[]
+    for a in docs:
+        if a.name in saved:
+            result.append(saved[a.name])
+        elif a.name==LEGACY:
+            row=base(a,'历史样例',frappe.utils.strip_html(a.cover_letter or ''))
+            offers=frappe.get_list('Job Offer',filters={'company':COMPANY,'job_applicant':a.name,
+                        'status':'Accepted','docstatus':1},fields=['name'])
+            if offers and a.status=='Accepted':
+                row.update(offer=offers[0].name,stage='offered')
+                result.append(row)
+    return sorted(result,key=lambda r:r.get('updated',''),reverse=True)
+
+def create(data):
+    opening=lock('Job Opening',OPENING)
+    require(opening.status=='Open' and opening.company==COMPANY and not opening.publish and opening.designation==ROLE,'演示岗位已关闭或已变更')
+    name=text(data,'name','姓名',30)
+    email=text(data,'email','演示邮箱',95).lower()
+    require(re.fullmatch(r'[a-z0-9][a-z0-9._+-]{0,60}@example\.(com|org)',email),'仅使用 example.org 或 example.com 的虚构邮箱')
+    require(not frappe.db.exists('Job Applicant',{'email_id':email}),'此邮箱已有申请，打开原候选人即可继续')
+    resume=text(data,'resume','简历摘要',1500)
+    source=text(data,'source','来源',35) if data.get('source') else '内部推荐'
+    a=frappe.get_doc(dict(doctype='Job Applicant',job_title=OPENING,email_id=email,applicant_name=name,
+               designation=ROLE,status='Open',country='China',currency='CNY',cover_letter=resume)).insert()
+    return base(a,source,resume)
+
+def onboard(d,c,a):
+    from hrms.hr.doctype.job_offer.job_offer import make_employee
+    offer=lock('Job Offer',c['offer'])
+    require(offer.job_applicant==a.name and offer.docstatus==1 and offer.status=='Accepted' and
+            a.status=='Accepted' and offer.company==COMPANY,'需先确认该候选人已接受录用')
+    number=text(d,'number','工号',15).upper()
+    code=text(d,'code','业务员编号',24).upper()
+    owner=text(d,'owner','考核人',32)
+    require(re.fullmatch('[A-Z0-9][A-Z0-9-]{2,14}',number),'工号请使用 3 至 15 位字母、数字或短横线')
+    require(re.fullmatch('[A-Z0-9][A-Z0-9-]{2,23}',code),'业务员编号请使用 3 至 24 位字母、数字或短横线')
+    require(number not in STAFF and not frappe.db.exists('Employee',{'employee_number':number}),'工号已存在，请核对员工档案')
+    require(code not in {r[1] for r in STAFF.values()} and not any(r['code']==code for r in entries('hire')),'此业务员编号已绑定其他员工')
+    require(not frappe.db.exists('Employee',{'job_applicant':a.name}) and
+            not frappe.db.exists('Employee',{'personal_email':a.email_id}),'已有关联员工，不可重复入职')
+    try:
+        dob=date.fromisoformat(str(d.get('birthday')))
+        day=date.fromisoformat(str(d.get('joined')))
+    except ValueError:
+        raise ValueError('请填写有效的出生和入职日期') from None
+    require(date(2026,11,1)<=day<=date(2026,12,31),'本次演示的入职日期范围为 2026 年 11 月至 12 月')
+    require(date(1900,1,1)<dob<day,'出生日期应早于入职日期')
+    gender=d.get('gender')
+    require(gender in ('Female','Male','Prefer not to say','Other'),'请选择性别或不透露')
+    emp=make_employee(offer.name)
+    emp.update(dict(first_name=a.applicant_name,personal_email=a.email_id,job_applicant=a.name,
+              employee_number=number,gender=gender,date_of_birth=dob,date_of_joining=day,
+              scheduled_confirmation_date=None,company=COMPANY,designation=ROLE,status='Active',
+              naming_series='HR-EMP-'))
+    emp.insert()
+    require(emp.job_applicant==a.name and emp.employee_number==number and emp.employee_name==c['name'],'员工信息校验未通过')
+    c.update(employee=emp.name,number=number,code=code,owner=owner,joined=str(day),stage='hired')
+
+def act(data):
+    action=data['action']
+    if action=='apply':
+        c=create(data)
+    else:
+        ref=text(data,'id','申请编号',140)
+        c=next((x for x in list_candidates() if x['id']==ref),None)
+        require(c,'未找到可办理的候选人')
+        a=lock('Job Applicant',ref,'write')
+        require(a.job_title==OPENING and a.applicant_name==c['name'] and c['email']==a.email_id,'申请已发生变化，请重新核对')
+        phase=c['stage']
+        if action=='onboard' and phase=='hired':
+            require(c['number']==data.get('number') and c['code']==data.get('code'),'已入职，无法创建第二份档案')
+            return c
+        if action=='reject':
+            require(phase in ('applied','screened','interviewed'),'当前状态无法终止招聘')
+            c.update(stage='rejected',reason=text(data,'note','终止原因',600))
+            a.status='Rejected'
+            a.save()
+        elif action=='onboard':
+            require(phase=='offered','录用尚未确认，不能办理入职')
+            onboard(data,c,a)
+        else:
+            require(a.status in ('Open','Replied') and {'screen':'applied','interview':'screened','offer':'interviewed'}.get(action)==phase,'办理阶段已变化，请先刷新记录')
+            if action=='screen':
+                c.update(stage='screened',screen=text(data,'note','初筛意见',600))
+            elif action=='interview':
+                c.update(stage='interviewed',interviewer=text(data,'interviewer','面试人',40),interview=text(data,'note','面试意见',800))
+            elif action=='offer':
+                offer=frappe.get_doc(dict(doctype='Job Offer',job_applicant=a.name,applicant_name=a.applicant_name,
+                    applicant_email=a.email_id,company=COMPANY,designation=ROLE,offer_date=frappe.utils.today(),
+                    status='Awaiting Response',terms='仅限本机招聘演示，不对外发送。')).insert()
+                offer.status='Accepted'
+                offer.submit()
+                a.reload()
+                require(offer.docstatus==1 and a.status=='Accepted','未能联动申请人状态，请核实录用记录')
+                c.update(stage='offered',offer=offer.name)
+    c['updated']=stamp()
+    c['events'].append(dict(action=action,at=c['updated'],actor=frappe.session.user))
+    put('hire',c['id'],c)
+    return c
