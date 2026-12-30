@@ -3,7 +3,7 @@ import frappe
 from workbench_actions import COMPANY, STAFF
 from .api import scope,snapshot
 from .records import entries,require,transaction
-from . import hire,performance
+from . import hire,performance,archive
 
 def state():
     candidates=hire.list_candidates()
@@ -19,7 +19,11 @@ def state():
         people.append(dict(employee=row.name,name=row.employee_name,number=num,role=row.designation,
              joined=str(row.date_of_joining),code=code,owner=owner,candidate=c['id'] if c else '',
              legacy=not c,legacyScores=row.scores,legacyGoals=row.goals))
-    allowed={p['employee'] for p in people if not p['legacy']}
+    for group,category in (('periods','period'),('training','training'),('sheetHistory','sheet'),('assignments','assignment')):
+        saved=entries(category)
+        for p in people:
+            p[group]=[x for x in saved if x['employee']==p['employee']]
+    allowed={p['employee'] for p in people}
     reviews=[r for r in entries('review') if r['employee'] in allowed]
     return dict(candidates=candidates,people=people,reviews=reviews)
 
@@ -33,13 +37,24 @@ def run(payload):
         if action=='read':return dict(state(),result=None)
         transaction()
         frappe.flags.mute_emails=True
-        if action in ('apply','screen','interview','offer','reject','onboard'):
+        if action in ('period_preview','period_confirm'):
+            result=archive.periods(data,state()['people'],action=='period_confirm')
+            if action=='period_preview':return result
+        elif action=='training':
+            person=next((p for p in state()['people'] if p['employee']==data.get('employee')),None)
+            result=archive.training(data,person)
+        elif action in ('apply','screen','interview','offer','reject','onboard'):
             require(not frappe.db.exists('Webhook',{'enabled':1}),'启用了外发接口，演示办理已停止')
             result=hire.act(data)
-        elif action in ('plan','score','review'):
-            person=next((p for p in state()['people'] if p['employee']==data.get('employee') and not p['legacy']),None)
-            require(person,'请先为新员工办理入职，原有六人请用表格复核')
-            result=performance.act(data,person)
+        elif action in ('plan','score','review','assign'):
+            person=next((p for p in state()['people'] if p['employee']==data.get('employee')),None)
+            require(person,'请先办理入职')
+            require(not person['legacy'] or data.get('month')=='2026-12','原有员工 11 月请使用表格复核')
+            if action=='assign':
+                result=performance.assign(data,person)
+            else:
+                person['owner']=performance.owner_at(person,data.get('month'))
+                result=performance.act(data,person)
         else:raise ValueError('无法识别这项操作')
         return dict(state(),result=result)
     except ValueError as e:

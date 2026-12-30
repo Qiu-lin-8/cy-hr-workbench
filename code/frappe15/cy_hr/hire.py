@@ -47,7 +47,10 @@ def create(data):
     source=text(data,'source','来源',35) if data.get('source') else '内部推荐'
     a=frappe.get_doc(dict(doctype='Job Applicant',job_title=OPENING,email_id=email,applicant_name=name,
                designation=ROLE,status='Open',country='China',currency='CNY',cover_letter=resume)).insert()
-    return base(a,source,resume)
+    result=base(a,source,resume)
+    for key,label,size in [('requestRef','招聘申请编号',60),('aiNote','原工具分析摘要',600)]:
+        if data.get(key):result[key]=text(data,key,label,size)
+    return result
 
 def onboard(d,c,a):
     from hrms.hr.doctype.job_offer.job_offer import make_employee
@@ -106,6 +109,9 @@ def act(data):
         else:
             require(a.status in ('Open','Replied') and {'screen':'applied','interview':'screened','offer':'interviewed'}.get(action)==phase,'办理阶段已变化，请先刷新记录')
             if action=='screen':
+                if c.get('aiNote'):
+                    c['evidence']=text(data,'evidence','已核对的简历原文',300)
+                    require(c['evidence'] in c['resume'],'请从原简历摘要直接摘录证据，核实后再通过')
                 c.update(stage='screened',screen=text(data,'note','初筛意见',600))
             elif action=='interview':
                 c.update(stage='interviewed',interviewer=text(data,'interviewer','面试人',40),interview=text(data,'note','面试意见',800))

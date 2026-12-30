@@ -67,6 +67,26 @@ def score(r,d,p,cycle):
     r.update(salesActual=sales,payActual=pay,source=source,score=format(actual.quantize(Decimal('0.01'),rounding=ROUND_HALF_UP),'f'),
              stage='scored',note='',rates=[str(x) for x in pct],nativeScore=str(actual))
 
+def owner_at(person,month):
+    return next((x['owner'] for x in person['assignments'] if x['month']==month),person['owner'])
+
+def assign(data,p):
+    month=data.get('month')
+    require(month=='2026-12' and p['joined'][:7]<month,'演示支持对上月在职员工调整 12 月考核人')
+    key=p['employee']+'|'+month
+    require(not fetch('review',key),'请在制定当月目标之前确定考核人')
+    new=text(data,'owner','新考核人',32)
+    old=owner_at(p,month)
+    require(data.get('previous')==old,'该员工考核人已经变更，请刷新后重试')
+    require(new!=old,'新考核人没有变化')
+    reason=text(data,'reason','变更原因',160)
+    original=fetch('assignment',key)
+    history=original['history'] if original else []
+    history.append(dict(previous=old,owner=new,reason=reason,at=stamp(),actor=frappe.session.user))
+    result=dict(employee=p['employee'],month=month,effective=month+'-01',owner=new,history=history)
+    put('assignment',key,result)
+    return result
+
 def act(d,p):
     month=d.get('month')
     require(month in ('2026-11','2026-12') and month>=p['joined'][:7],'请选择入职当月或之后的演示月份')
@@ -76,9 +96,12 @@ def act(d,p):
     r=fetch('review',key)
     if d['action']=='plan':
         require(r is None,'本月已有考评计划，不可重复创建')
+        require(d.get('owner',p['owner'])==p['owner'],'考核人发生变化，请刷新重新核对')
         r=plan(d,p,key,month)
+        r.update(rule='销售 70% · 回款 30% · v1',code=p['code'],batch=frappe.generate_hash(length=12))
     else:
         require(r,'请先为该员工设置当月目标')
+        require(r['owner']==p['owner'],'考核关系与原计划不一致，请先核实')
         require(type(d.get('version'))==int and d['version']==r['version'],'这条考评已更新，请刷新后重新核对')
         cycle=lock('Appraisal Cycle',r['cycle'])
         require(cycle.status=='In Progress' and cycle.company==COMPANY and cycle.final_score_formula=='goal_score_percentage'

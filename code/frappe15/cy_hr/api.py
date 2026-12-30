@@ -12,7 +12,7 @@ def snapshot():
     scope()
     from scenarios import CYCLE
     people=frappe.get_list('Employee',filters={'company':'中原演示商贸','status':'Active'},
-        fields=['name','employee_name','employee_number','designation','date_of_joining'],limit_page_length=50)
+        fields=['name','employee_name','employee_number','designation','date_of_joining'],limit_page_length=0)
     scores=frappe.get_list('Appraisal',filters={'appraisal_cycle':CYCLE,'docstatus':['!=',2]},
         fields=['name','employee','final_score','docstatus'],limit_page_length=50)
     goals=frappe.get_list('Goal',filters={'appraisal_cycle':CYCLE},
@@ -38,11 +38,24 @@ def hiring():
 def sync(payload):
     scope()
     from workbench_actions import sync_row
+    from .records import fetch,put,stamp,transaction
     data=frappe.parse_json(payload)
     if not isinstance(data,dict) or data.get('row',{}).get('reviewed') is not True:
         frappe.throw('尚未复核，不能写入')
     try:
+        transaction()
         result=sync_row(data)
+        row=data['row']
+        ref=result['appraisal']
+        log=fetch('sheet',ref) or dict(employee=result['employee'],appraisal=ref,versions=[])
+        values=dict(month=data['month'],score=result['score'],owner=result['owner'],code=row['code'],
+                    peopleRow=row['peopleRow'],salesRow=row['salesRows'][0],values=row['values'],
+                    rule='销售 70% · 回款 30% · v1')
+        last=log['versions'][-1] if log['versions'] else {}
+        if result['changed'] or any(last.get(k)!=v for k,v in values.items()):
+            log['versions'].append(dict(values,at=stamp(),actor=frappe.session.user,
+                      batch=frappe.generate_hash(length=12),version=len(log['versions'])+1))
+            put('sheet',ref,log)
     except ValueError as e:
         frappe.throw(str(e))
     return result

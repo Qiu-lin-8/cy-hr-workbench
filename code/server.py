@@ -1,5 +1,5 @@
 """仅绑定回环地址。显式确认后可写入专属演示站点考评草稿。"""
-import frappe_client
+import frappe_client, period_import
 import json, sys, secrets, webbrowser, threading
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from collections import OrderedDict
@@ -8,10 +8,14 @@ from core import ROOT,parse,example,calculate,review,export,LIMIT
 HERE=ROOT/'code'
 HOST='127.0.0.1:18965'
 XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-samples={'/sample.xlsx':example(),'/fixed.xlsx':example(True)}
+samples={'/sample.xlsx':example(),'/fixed.xlsx':example(True),'/periods.xlsx':period_import.example()}
 assets={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}
 assets.update({'/flow.js':('flow.js','text/javascript'),'/flow.css':('flow.css','text/css')})
+for part in ('archive','efficiency','evidence'):
+    assets['/'+part+'.js']=(part+'.js','text/javascript')
+    assets['/'+part+'.css']=(part+'.css','text/css')
 sessions=OrderedDict()
+previews=OrderedDict()
 lock=threading.Lock()
 
 class App(BaseHTTPRequestHandler):
@@ -54,8 +58,25 @@ class App(BaseHTTPRequestHandler):
             if self.path=='/flow':
                 if n>16384: raise ValueError('本次输入内容过长')
                 data=json.loads(payload)
-                if not isinstance(data,dict):raise ValueError('请检查操作参数')
+                if not isinstance(data,dict) or str(data.get('action','')).startswith('period_'):
+                    raise ValueError('请检查操作参数或通过界面导入已审结果')
                 return self.output(frappe_client.call('flow',data))
+            if self.path=='/period-preview':
+                rows=period_import.parse(payload)
+                token=secrets.token_urlsafe(24)
+                ref='HR-'+secrets.token_hex(6).upper()
+                checked=frappe_client.call('flow',dict(action='period_preview',rows=rows,batch=ref))
+                with lock:
+                    previews[token]=(rows,ref)
+                    if len(previews)>8:previews.popitem(last=False)
+                return self.output(dict(batch=token,reference=ref,rows=rows,**checked))
+            if self.path in ('/period-cancel','/period-confirm'):
+                with lock:
+                    entry=previews.pop(self.headers.get('X-Batch',''),None)
+                if self.path=='/period-cancel':return self.output({'cancelled':True})
+                if not entry:raise ValueError('预览已失效，请重新选择文件')
+                rows,ref=entry
+                return self.output(frappe_client.call('flow',dict(action='period_confirm',rows=rows,batch=ref)))
             if self.path in ('/snapshot','/hiring'):
                 return self.output(frappe_client.call(self.path[1:]))
             with lock:
