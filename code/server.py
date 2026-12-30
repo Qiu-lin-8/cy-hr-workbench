@@ -1,0 +1,102 @@
+"""仅绑定回环地址。显式确认后可写入专属演示站点考评草稿。"""
+import frappe_client
+import json, sys, secrets, webbrowser, threading
+from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
+from collections import OrderedDict
+from core import ROOT,parse,example,calculate,review,export,LIMIT
+
+HERE=ROOT/'code'
+HOST='127.0.0.1:18965'
+XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+samples={'/sample.xlsx':example(),'/fixed.xlsx':example(True)}
+assets={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}
+assets.update({'/flow.js':('flow.js','text/javascript'),'/flow.css':('flow.css','text/css')})
+sessions=OrderedDict()
+lock=threading.Lock()
+
+class App(BaseHTTPRequestHandler):
+    def log_message(self,*_):
+        pass
+    def check(self):
+        return self.headers.get('Host')==HOST and self.headers.get('Origin','http://'+HOST)=='http://'+HOST
+    def output(self,body,kind='application/json',status=200,filename=None):
+        if kind=='application/json':
+            body=json.dumps(body,ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header('Content-Type',kind+('' if kind==XLSX else '; charset=utf-8'))
+        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Content-Security-Policy',"default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('Content-Length',str(len(body)))
+        if filename:
+            self.send_header('Content-Disposition','attachment; filename="'+filename+'"')
+        self.end_headers()
+        self.wfile.write(body)
+    def do_GET(self):
+        if not self.check(): return self.send_error(403)
+        if self.path in assets:
+            path,kind=assets[self.path]
+            return self.output((HERE/path).read_bytes(),kind)
+        if self.path in samples:
+            return self.output(samples[self.path],XLSX,filename=self.path[1:])
+        if self.path=='/health':
+            return self.output({'app':'hr065'})
+        if self.path=='/favicon.ico':return self.output(b'','image/x-icon',204)
+        self.send_error(404)
+    def do_POST(self):
+        if not self.check() or self.headers.get('X-HR-Demo')!='1':
+            return self.send_error(403)
+        try:
+            n=int(self.headers.get('Content-Length','0'))
+            if not 0<=n<=LIMIT:
+                raise ValueError('每个工作簿最多 2 MB')
+            payload=self.rfile.read(n)
+            if self.path=='/flow':
+                if n>16384: raise ValueError('本次输入内容过长')
+                data=json.loads(payload)
+                if not isinstance(data,dict):raise ValueError('请检查操作参数')
+                return self.output(frappe_client.call('flow',data))
+            if self.path in ('/snapshot','/hiring'):
+                return self.output(frappe_client.call(self.path[1:]))
+            with lock:
+                key=self.headers.get('X-Batch','')
+                if self.path in ('/demo','/import','/fixed'):
+                    raw=payload if self.path=='/import' else samples['/fixed.xlsx' if self.path=='/fixed' else '/sample.xlsx']
+                    source=parse(raw)
+                    data=calculate(source,70)
+                    data['origin']={'/demo':'虚构样例','/fixed':'修正样例','/import':'本地导入'}[self.path]
+                    if key in sessions: del sessions[key]
+                    key=secrets.token_urlsafe(24)
+                    sessions[key]=(source,data)
+                    if len(sessions)>12: sessions.popitem(last=False)
+                else:
+                    if key not in sessions:
+                        raise ValueError('本批次已失效，请重新导入')
+                    source,data=sessions[key]
+                    if self.path=='/review':
+                        review(data,json.loads(payload))
+                    elif self.path=='/sync':
+                        frappe_client.sync(data,json.loads(payload))
+                    elif self.path=='/weight':
+                        new=calculate(source,json.loads(payload))
+                        new['origin']=data['origin']
+                        del sessions[key]
+                        key=secrets.token_urlsafe(24)
+                        data=new
+                        sessions[key]=(source,data)
+                    elif self.path=='/export':
+                        return self.output(export(data),XLSX,filename='review-'+data['month']+'.xlsx')
+                    else:
+                        return self.send_error(404)
+            return self.output(dict(batch=key,**data))
+        except frappe_client.Unavailable as e:
+            return self.output({'message':str(e)},status=503)
+        except ValueError as e:
+            return self.output({'message':str(e)},status=400)
+        except Exception:
+            return self.output({'message':'操作未完成，请检查样例格式或重启本地服务'},status=500)
+
+if __name__=='__main__':
+    with ThreadingHTTPServer(('127.0.0.1',18965),App) as server:
+        if '--open' in sys.argv: webbrowser.open('http://'+HOST)
+        server.serve_forever()

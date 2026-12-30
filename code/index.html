@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>词元人力工作台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/flow.css"><script src="/app.js" defer></script><script src="/flow.js" defer></script></head>
+<body>
+<header><div class="wrap top"><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#10685b"/><path d="M8 10h6v16H8zm14 0h6v16h-6z" fill="white"/><path d="M14 20l8-8v8l-8 8z" fill="#b6ed9a"/></svg>词元人力</div>
+<nav><button id="hiring" class="current">招聘入职</button><button id="employees">员工档案</button><button id="reviews">绩效考核</button><button id="home">表格复核</button></nav>
+<button id="sources" class="local plain"><i></i>本机演示</button></div></header>
+<main class="wrap">
+<div id="live"></div>
+<div id="monthly" hidden>
+<div class="page-head"><div><div class="eyebrow" id="batch"></div><h1>销售月报复核</h1></div>
+<div class="actions"><button id="rules">试算规则</button><button id="load">导入数据</button><button id="save" class="primary">导出复核表</button></div></div>
+<div class="metrics" id="metrics"></div>
+<div class="grid"><section class="panel roster">
+<div class="toolbar"><div id="tabs"></div><label class="search"><span id="glass"></span><input id="search" aria-label="查找姓名或编号" placeholder="搜索姓名或编号" maxlength="80"></label></div>
+<div class="scroll"><table><thead><tr><th>员工 / 工号</th><th>业务员编号</th><th>考核人</th><th>试算分</th><th>状态</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="note" id="foot"></div>
+</section>
+<aside class="panel" id="detail"></aside></div>
+<footer><span>仅在确认后更新本机考评草稿，钉钉与 T+ 未接入。</span><span>刷新会重置本批复核状态，已保存的考评可从员工档案查看。</span></footer>
+</div>
+</main>
+<dialog id="dialog"><div class="dialog-head"><h2 id="dtitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="body"></div></dialog>
+<input type="file" hidden id="file" accept=".xlsx">
+<div id="toast" role="status" hidden></div>
+</body></html>
