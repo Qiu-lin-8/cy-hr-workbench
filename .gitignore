@@ -1,0 +1,26 @@
+# Local site and its configuration are never tracked.
+/*
+!/.gitignore
+!/code/
+!/README.md
+!/docs/
+/docs/*
+!/docs/development.md
+**/.deps/
+**/__pycache__/
+**/*.py[cod]
+**/.env*
+**/private.*
+**/workbench.json
+**/site_config.json
+**/common_site_config.json
+**/*.db
+**/*.sqlite*
+**/*.log
+**/*.pem
+**/*.key
+**/*.zip
+**/*.xlsx
+**/*.png
+**/*.mp4
+**/node_modules/
