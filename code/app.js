@@ -96,9 +96,15 @@ function detail(r){
       info.innerHTML=svg('done')+'已核对后台草稿 · '+esc(r.receipt.score)+' 分';
       $('detail').insertAdjacentHTML('beforeend','<button id="readSaved" class="wide primary push">查看员工档案</button>');
       $('readSaved').onclick=()=>openHR('employees',r.emp);
-    }else if(data.weight===70&&data.month==='2026-11'){
-      $('detail').insertAdjacentHTML('beforeend','<button id="sendDraft" class="wide primary push">同步考评草稿</button>');
-      $('sendDraft').onclick=()=>confirmSync(r);
+    }else if(data.weight===70&&['2026-11','2026-12'].includes(data.month)){
+      if(data.month==='2026-11'){
+        $('detail').insertAdjacentHTML('beforeend','<button id="sendDraft" class="wide primary push">同步考评草稿</button>');
+        $('sendDraft').onclick=()=>confirmSync(r);
+      }
+      if(data.origin==='本地导入'){
+        $('detail').insertAdjacentHTML('beforeend','<button id="openMonthly" class="wide push">按工号打开新员工月考</button>');
+        $('openMonthly').onclick=()=>openFromSheet(r);
+      }
     }else $('detail').insertAdjacentHTML('beforeend','<p class="explain">本月或权重与演示方案不符，仅供本地试算。</p>');
   }
   if($('adjust'))$('adjust').onclick=rules;
@@ -142,7 +148,7 @@ $('file').onchange=e=>{
   request('import',f,'已导入。请检查匹配与试算结果。');
 };
 $('sources').onclick=()=>dialog('数据来源','<h3>本地 Excel · '+esc(data?.origin||'等待载入')+'</h3><p class="explain">按业务员编号与工号关联。本批数据仅在本机服务内存中处理，重启服务后清空。</p>'+
-  '<h3>本机人事后台 · Frappe HR</h3><p class="explain">候选人、入职档案、考评和复核记录保存在本机。新员工可按月考评。表格复核仅同步原六人的 2026 年 11 月演示草稿。单机共用一个人事测试账号。</p><h3>钉钉 · 页面未接入</h3><p class="explain">可通过独立只读工具验证测试部门的人员标识。此页没有免登、通讯录同步或审批权限。</p>'+
+  '<h3>本机人事后台 · Frappe HR</h3><p class="explain">候选人、员工档案、考评和复核记录保存在本机。新员工在月考表单中带入已复核的月报，确认后保存。直接同步仅限原六人的 2026 年 11 月草稿。单机共用一个人事测试账号。</p><h3>钉钉 · 页面未接入</h3><p class="explain">可通过独立只读工具验证测试部门的人员标识。此页没有免登、通讯录同步或审批权限。</p>'+
   '<h3>T+ · 未接入</h3><p class="explain">暂以标准表格导入。实际导出粒度、回款口径和接口授权待核实。</p><h3>异常提示 · 本地规则</h3><p class="explain">无外部 AI 调用。表格复核状态仅在本批次内有效。同步后会保存目标和考评草稿，不触发正式审批。</p>');
 function confirmSync(r){
   if(busy)return;

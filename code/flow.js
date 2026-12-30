@@ -149,6 +149,35 @@ function profile(p,emp){
   if($('whichMonth'))$('whichMonth').onchange=e=>{monthById[p.employee]=e.target.value;tab='all';listView()};
 }
 
+async function openFromSheet(row){
+  const batch=data.batch, index=seq;
+  try{
+    const next=await flowApi({action:'read'});
+    if(index!==seq||data.batch!==batch||row.key!==selected)return;
+    const person=next.people.find(p=>!p.legacy&&p.number===row.emp);
+    if(!person||person.name!==row.name||person.code!==row.code||person.owner!==row.owner){
+      return toast('未匹配到新员工，请核对工号、姓名、业务员编号和考核人');
+    }
+    if(person.joined.slice(0,7)>data.month)return toast('该员工本月尚未入职');
+    flowState=next;monthById[person.employee]=data.month;
+    await openHR('reviews',person.employee,true);
+    if(innerWidth<=910)$('archive').scrollIntoView({block:'start'});
+    toast('已定位 '+person.name+' 的月考。打开目标或实绩表单可核对并带入月报。');
+  }catch(e){toast(e.message)}
+}
+function monthlyRow(person,record){
+  if(!data||data.month!==period(person)||data.weight!==70)return {};
+  const row=data.rows.find(x=>x.emp===person.number);
+  if(!row)return {reason:'本批月报没有这个工号。'};
+  if(row.issues.length||row.salesRows.length!==1||!row.reviewed)return {reason:'请先在表格复核中处理异常并复核对应行。'};
+  if(row.name!==person.name||row.code!==person.code||row.owner!==person.owner)return {reason:'月报中的姓名、业务员编号或考核人和档案不符，无法带入。'};
+  const [salesTarget,salesActual,payTarget,payActual]=row.values;
+  if(record&&(Number(salesTarget)!==Number(record.salesTarget)||Number(payTarget)!==Number(record.payTarget))){
+    return {reason:'月报目标与本月已定目标不同，无法带入。'};
+  }
+  const source=data.month+' 月度经营第 '+row.salesRows[0]+' 行 · 人员映射第 '+row.peopleRow+' 行 · '+person.code;
+  return {values:record?{salesActual,payActual,source}:{salesTarget,payTarget}};
+}
 function edit(action,item={},record){
   const perf=['plan','score','review'].includes(action), correcting=action==='score'&&record?.stage!=='planned';
   const name=esc(item.name), subject=perf?name+' · '+period(item)+' · 考核人 '+esc(item.owner):name+' · 销售代表';
@@ -203,13 +232,31 @@ function edit(action,item={},record){
       intro+='<br>试算 '+esc(record.score)+' 分 · '+esc(record.source)+'<br>复核结果保存在工作台，考评单仍为草稿。';
       fields=field('复核意见','note',500,'memo');sample={note:'已核对业务员编号、销售与回款明细，同意本次试算结果。'};submit='确认复核';break;
   }
+  const sheet=['plan','score'].includes(action)?monthlyRow(item,record):{};
+  if(sheet.values)intro+='<br>'+btn('fromSheet','带入已复核月报','link');
+  if(sheet.reason)intro+='<br>'+esc(sheet.reason);
   dialog(title,'<form id="flowForm"><div class="formIntro">'+intro+'</div><div class="formFields">'+fields+'</div>'+
     '<p id="formError" role="alert" hidden></p><div class="formActions">'+(fields?btn('fillDemo','填入示例','link'):'')+
     btn('cancelEdit','取消')+'<button class="primary" type="submit">'+submit+'</button></div></form>');
   const form=$('flowForm'),modal=$('dialog');
   const fill=values=>{for(const [key,value] of Object.entries(values))form.elements.namedItem(key).value=value};
   if(correcting)fill({salesActual:record.salesActual,payActual:record.payActual,source:record.source});
-  bind('fillDemo',()=>fill(sample));bind('cancelEdit',()=>modal.close());
+  bind('fromSheet',()=>{
+    fill(sheet.values);
+    $('fromSheet').textContent='已带入，请核对后保存';
+    $('formError').hidden=true;
+  });
+  form.oninput=e=>{
+    if(sheet.values)$('fromSheet').textContent='带入已复核月报';
+    if(action!=='score'||e.target.name==='source')return;
+    const source=form.elements.namedItem('source');
+    if(source.value===sheet.values?.source||source.value===record.source)source.value='';
+  };
+  bind('fillDemo',()=>{
+    fill(sample);
+    if(sheet.values)$('fromSheet').textContent='带入已复核月报';
+  });
+  bind('cancelEdit',()=>modal.close());
   modal.oncancel=e=>{if(sending)e.preventDefault()};
   form.onsubmit=async e=>{
     e.preventDefault();
