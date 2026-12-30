@@ -117,7 +117,11 @@ class App(BaseHTTPRequestHandler):
         except Exception:
             return self.output({'message':'操作未完成，请检查样例格式或重启本地服务'},status=500)
 
+class WorkbenchServer(ThreadingHTTPServer):
+    # Concurrent tabs can open more sockets than the default five while loading assets.
+    request_queue_size=64
+
 if __name__=='__main__':
-    with ThreadingHTTPServer(('127.0.0.1',18965),App) as server:
+    with WorkbenchServer(('127.0.0.1',18965),App) as server:
         if '--open' in sys.argv: webbrowser.open('http://'+HOST)
         server.serve_forever()
