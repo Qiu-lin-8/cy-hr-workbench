@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HR工作台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/flow.css"><script src="/app.js" defer></script><script src="/flow.js" defer></script></head>
+<title>HR工作台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/flow.css"><script src="/app.js" defer></script><link rel="stylesheet" href="/archive.css"><link rel="stylesheet" href="/efficiency.css"><link rel="stylesheet" href="/evidence.css">
+<script src="/efficiency.js" defer></script><script src="/evidence.js" defer></script><script src="/flow.js" defer></script><script src="/archive.js" defer></script></head>
 <body>
 <header><div class="wrap top"><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#10685b"/><path d="M8 10h6v16H8zm14 0h6v16h-6z" fill="white"/><path d="M14 20l8-8v8l-8 8z" fill="#b6ed9a"/></svg>HR工作台</div>
-<nav><button id="hiring" class="current">招聘入职</button><button id="employees">员工档案</button><button id="reviews">绩效考核</button><button id="home">表格复核</button></nav>
+<nav><button id="dashboard" class="current">绩效看板</button><button id="hiring">招聘入职</button><button id="employees">员工档案</button><button id="reviews">绩效考核</button><button id="home">表格复核</button></nav>
 <button id="sources" class="local plain"><i></i>本机演示</button></div></header>
 <main class="wrap">
 <div id="live"></div>
 <div id="monthly" hidden>
 <div class="page-head"><div><div class="eyebrow" id="batch"></div><h1>销售月报复核</h1></div>
-<div class="actions"><button id="rules">试算规则</button><button id="load">导入数据</button><button id="save" class="primary">导出复核表</button></div></div>
+<div class="actions"><button id="issues">核查清单</button><button id="rules">试算规则</button><button id="load">导入数据</button><button id="save" class="primary">导出复核表</button></div></div>
 <div class="metrics" id="metrics"></div>
 <div class="grid"><section class="panel roster">
 <div class="toolbar"><div id="tabs"></div><label class="search"><span id="glass"></span><input id="search" aria-label="查找姓名或编号" placeholder="搜索姓名或编号" maxlength="80"></label></div>

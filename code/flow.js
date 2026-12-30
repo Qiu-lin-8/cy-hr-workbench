@@ -1,6 +1,6 @@
 'use strict';
 // Each transition is committed by Frappe before replacing the in-memory view.
-const live=$('live'), flowPages=['hiring','employees','reviews','home'];
+const live=$('live'), flowPages=['dashboard','hiring','employees','reviews','home'];
 const phases={applied:'待初筛',screened:'待面试',interviewed:'待录用确认',offered:'待入职',hired:'已入职',rejected:'已终止',new:'待定目标',planned:'待录实绩',scored:'待复核',reviewed:'已复核',draft:'考评草稿'};
 const actions={apply:'登记候选人',screen:'初筛通过',interview:'完成面试',offer:'确认录用',onboard:'办理入职',reject:'终止招聘',plan:'设置月度目标',score:'录入实绩',review:'复核考评'};
 let flowState, chosen=history.state?.chosen||{}, monthById=history.state?.monthById||{}, viewId='hiring', seq=0, sending=false, query='',tab='all';
@@ -9,9 +9,11 @@ const btn=(id,t,cls='')=>'<button type="button" class="'+cls+'" id="'+id+'">'+t+
 const bind=(id,fn)=>{if($(id))$(id).onclick=fn};
 const newStaff=()=>flowState.people.filter(p=>!p.legacy);
 const currentReview=p=>flowState.reviews.find(r=>r.employee===p.employee&&r.month===period(p));
-const period=p=>p.legacy?'2026-11':monthById[p.employee]||'2026-12';
-const archiveStage=p=>p.legacy?'draft':currentReview(p)?.stage||'new';
-function scoreOf(p){return p.legacy?(p.legacyScores.length?Number(p.legacyScores[0].final_score).toFixed(2):null):currentReview(p)?.score}
+const period=p=>monthById[p.employee]||(p.legacy?'2026-11':'2026-12');
+const originalPeriod=p=>p.legacy&&period(p)==='2026-11';
+const ownerAt=(p,m)=>p.assignments?.find(a=>a.month===m)?.owner||p.owner;
+const archiveStage=p=>originalPeriod(p)?'draft':currentReview(p)?.stage||'new';
+function scoreOf(p){return originalPeriod(p)?(p.legacyScores.length?Number(p.legacyScores[0].final_score).toFixed(2):null):currentReview(p)?.score}
 const getId=x=>x.id||x.employee;
 const personRow=(x,i)=>staff({key:i,name:x.name,emp:x.number||x.source});
 function kv(rows){return '<dl class="kv">'+rows.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value||'—')+'</dd></div>').join('')+'</dl>'}
@@ -45,8 +47,12 @@ async function openHR(id,key,local=false){
       }return;
     }
   }
-  if(key)chosen[id]=flowState.people.find(p=>p.number===key)?.employee||key;
-  paint();
+  if(key){
+    const byNumber=flowState.people.find(p=>p.number===key);
+    if(byNumber?.legacy)monthById[byNumber.employee]='2026-11';
+    chosen[id]=byNumber?.employee||key;
+  }
+  if(id==='dashboard')paintBoard();else paint();
 }
 function paint(){
   const hire=viewId==='hiring',emp=viewId==='employees';
@@ -72,7 +78,7 @@ function listView(){
   const matches=(x,k)=>k==='all'||(k==='active'&&['applied','screened','interviewed'].includes(mode(x)))||(k==='join'&&!x.legacy)||(k==='legacy'&&x.legacy)||k===mode(x);
   $('liveFilters').innerHTML=tabs.map(([k,t])=>'<button class="'+(k===tab?'on':'')+'" data-stage="'+k+'">'+t+'<b>'+rows.filter(x=>matches(x,k)).length+'</b></button>').join('');
   $('liveFilters').querySelectorAll('button').forEach(el=>el.onclick=()=>{tab=el.dataset.stage;listView()});
-  const visible=rows.filter(x=>matches(x,tab)&&[x.name,x.email,x.number,x.code,x.owner].some(t=>t?.toLowerCase().includes(query.trim().toLowerCase())));
+  const visible=rows.filter(x=>matches(x,tab)&&[x.name,x.email,x.number,x.code,hire?'':ownerAt(x,period(x))].some(t=>t?.toLowerCase().includes(query.trim().toLowerCase())));
   let current=visible.find(x=>getId(x)===chosen[viewId])||visible[0];
   const area=$('peopleList');
   area.innerHTML=visible.map(x=>{
@@ -102,24 +108,27 @@ function candidate(c){
      (idx<0?textBox('终止原因',c.reason):'<div class="milestones">'+bar+'</div>')+
      (next?'<div class="stepAction">'+dismiss+btn('advance',next==='employee'?'查看员工档案':({screen:'填写初筛意见',interview:'记录面试',offer:'确认录用',onboard:'办理入职'})[next],'primary')+'</div>':'')+
      kv([['应聘来源',c.source],['联系邮箱',c.email],['招聘岗位',c.opening],['录用单',c.offer],...(c.number?[['员工工号',c.number],['入职日期',c.joined]]:[])])+
-     textBox('简历摘要',c.resume)+textBox('初筛意见',c.screen)+textBox('面试记录 · '+c.interviewer,c.interview)+
+     textBox('原招聘申请编号',c.requestRef)+textBox('简历摘要',c.resume)+textBox('原工具分析 · 人工录入',c.aiNote)+
+     textBox('初筛引用的简历原文',c.evidence)+textBox('初筛意见',c.screen)+textBox('面试记录 · '+c.interviewer,c.interview)+
      (c.stage==='offered'?'<p class="explain">已接受录用。入职时将带入姓名、邮箱、岗位及录用记录。</p>':'')+
      (c.events.length?'<details><summary>办理记录 · '+c.events.length+' 步</summary>'+c.events.map(ev=>pair(actions[ev.action],ev.at)).join('')+'</details>':'')+'</div>';
   bind('advance',()=>next==='employee'?openHR('employees',c.employee,true):edit(next,c));
   bind('reject',()=>edit('reject',c));
 }
 function profile(p,emp){
-  const r=currentReview(p),a=p.legacyScores[0],s=archiveStage(p),res=scoreOf(p),m=period(p);
+  const m=period(p),r=currentReview(p),a=m==='2026-11'?p.legacyScores[0]:null,s=archiveStage(p),res=scoreOf(p);
+  p={...p,owner:ownerAt(p,m)};
   const months=['2026-12','2026-11'].filter(t=>t>=p.joined.slice(0,7));
-  const select=p.legacy?'<span class="dim">2026 年 11 月</span>':'<select aria-label="考核月" id="whichMonth">'+months.map(t=>'<option '+(t===m?'selected':'')+'>'+t+'</option>').join('')+'</select>';
-  const header='<div class="row">'+staff({name:p.name,emp:p.number+' · '+p.role,key:p.legacy?newStaff().length+flowState.people.filter(x=>x.legacy).indexOf(p):newStaff().indexOf(p)})+tag(s)+'</div>';
+  const select='<select aria-label="考核月" id="whichMonth">'+months.map(t=>'<option '+(t===m?'selected':'')+'>'+t+'</option>').join('')+'</select>';
+  const header=btn('backBoard','‹ 返回绩效看板','link')+'<div class="row">'+staff({name:p.name,emp:p.number+' · '+p.role,key:p.legacy?newStaff().length+flowState.people.filter(x=>x.legacy).findIndex(x=>x.employee===p.employee):newStaff().findIndex(x=>x.employee===p.employee)})+tag(s)+'</div>';
   const source=flowState.candidates.find(c=>c.id===p.candidate);
   const profileInfo=kv([['工号',p.number],['入职日期',p.joined],['业务员编号',p.code],['指定考核人',p.owner],['档案编号',p.employee],['资料来源',source?source.source:'原有花名册']]);
   let card='<div class="row"><h3>月度绩效</h3>'+select+'</div>';
   if(res!=null)card+='<div class="score big"><strong>'+esc(res)+'</strong><small> / 100 分</small></div>';
-  if(p.legacy){
+  card+=personInsights(p,m);
+  if(originalPeriod(p)){
     card+=p.legacyGoals.map(g=>'<div class="lineitem">'+pair(esc(g.kra),Number(g.progress).toFixed(2)+'%')+'<progress class="track" max="100" value="'+Number(g.progress)+'"></progress></div>').join('');
-    card+='<p class="explain">原有员工使用 11 月表格复核。半年、年度暂无结果。</p>'+btn('goReview','回到这位员工的表格复核','wide');
+    card+='<p class="explain">原有员工使用 11 月表格复核。</p>'+btn('goReview','回到这位员工的表格复核','wide');
   }else{
     if(!r)card+='<p class="explain">入职资料已沿用。先确认本月销售与回款目标，再录入月末实绩。</p>';
     if(r){
@@ -137,9 +146,14 @@ function profile(p,emp){
       card+='<p class="explain">按销售 70%、回款 30% 试算，单项封顶。仅供本机演示，复核后仍保留为考评草稿。</p>';
     }
   }
-  const meta=r||a?kv([['考评单号',r?.appraisal||a?.name||'待算分'],['处理版本',r?'第 '+r.version+' 版':'原有草稿']]):'';
+  const meta=r||a?kv([['考评单号',r?.appraisal||a?.name||'待算分'],['处理版本',r?'第 '+r.version+' 版':'原有草稿'],...(r?[['适用方案',r.rule||'销售 70% · 回款 30% · v1'],['计划编号',r.batch||r.cycle]]:[])]):'';
   const trail=r?.history.length?'<details><summary>历史版本 · '+r.history.length+' 条</summary>'+[...r.history].reverse().map(v=>'<div class="history">'+pair('第 '+v.version+' 版 · '+phases[v.stage],v.score==null?'待录入':v.score+' 分')+'<small>'+esc(v.updated)+(v.score!=null?'　销售 '+money(v.salesActual)+' 元 · 回款 '+money(v.payActual)+' 元':'')+'</small><small>'+esc(v.note||v.source||'设定目标')+'</small></div>').join('')+'</details>':'';
   $('archive').innerHTML=header+(emp?profileInfo+(source?btn('origin','查看招聘与面试记录 ›','link'):''):'<div class="hr"></div>'+pair('考核人',p.owner)+pair('业务员编号',p.code))+'<div class="hr"></div>'+card+meta+trail;
+  $('archive').insertAdjacentHTML('beforeend',archivePanels(p,emp));
+  bind('importPeriod',()=>periodImport(p));
+  bind('addTraining',()=>trainingForm(p));
+  bind('assignOwner',()=>trainingForm(p,true));
+  bind('backBoard',()=>{openHR('dashboard',null,true);window.scrollTo(0,0)});
   bind('origin',()=>openHR('hiring',p.candidate,true));
   bind('openReview',()=>openHR('reviews',p.employee,true));
   bind('toProfile',()=>openHR('employees',p.employee,true));
@@ -154,15 +168,15 @@ async function openFromSheet(row){
   try{
     const next=await flowApi({action:'read'});
     if(index!==seq||data.batch!==batch||row.key!==selected)return;
-    const person=next.people.find(p=>!p.legacy&&p.number===row.emp);
-    if(!person||person.name!==row.name||person.code!==row.code||person.owner!==row.owner){
-      return toast('未匹配到新员工，请核对工号、姓名、业务员编号和考核人');
+    const person=next.people.find(p=>p.number===row.emp);
+    if(!person||person.name!==row.name||person.code!==row.code||ownerAt(person,data.month)!==row.owner){
+      return toast('未匹配到员工，请核对工号、姓名、业务员编号和考核人');
     }
     if(person.joined.slice(0,7)>data.month)return toast('该员工本月尚未入职');
     flowState=next;monthById[person.employee]=data.month;
     await openHR('reviews',person.employee,true);
     if(innerWidth<=910)$('archive').scrollIntoView({block:'start'});
-    toast('已定位 '+person.name+' 的月考。打开目标或实绩表单可核对并带入月报。');
+    toast(originalPeriod(person)?'原有员工 11 月考评请在表格页同步草稿。':'已定位 '+person.name+' 的月考。打开目标或实绩表单可核对并带入月报。');
   }catch(e){toast(e.message)}
 }
 function monthlyRow(person,record){
@@ -193,12 +207,18 @@ function edit(action,item={},record){
   switch(action){
     case 'apply':
       intro='销售代表 · 只填写虚构信息，邮箱请用 @example.org 或 @example.com。';
-      fields=field('候选人姓名','name',30)+field('应聘来源','source',35)+field('演示邮箱','email',95,'email',true)+field('简历摘要','resume',1500,'memo');
+      fields=field('候选人姓名','name',30)+field('应聘来源','source',35)+field('演示邮箱','email',95,'email',true)+field('简历摘要','resume',1500,'memo')+
+        '<label class="span">原招聘申请编号（选填）<input name="requestRef" maxlength="60"></label>'+
+        '<label class="span">已有 AI 分析摘要（选填，粘贴虚构内容）<textarea name="aiNote" maxlength="600" rows="2"></textarea></label>';
       sample={name:'林冉',email:'sales.'+Date.now()+'@example.org',source:'内部推荐',resume:'有两年渠道销售经验，负责经销商开发和应收账款跟进。'};
       submit='登记并进入初筛';break;
     case 'screen':
       intro+='<br>'+esc(item.resume);
       fields=field('初筛意见','note',600,'memo');sample={note:'有渠道销售经验，面试时请核实其本人负责的回款工作。'};
+      if(item.aiNote){
+        intro+='<br><br>原工具分析 · '+esc(item.aiNote)+'<br>请对照简历核实，存疑处写入初筛意见。';
+        fields=field('引用已核对的简历原文','evidence',300,'text',true)+fields;
+      }
       submit='初筛通过';break;
     case 'interview':
       intro+='<br>初筛意见 · '+esc(item.screen);
@@ -262,7 +282,7 @@ function edit(action,item={},record){
     e.preventDefault();
     if(sending)return;
     const payload={action,...Object.fromEntries(new FormData(form))};
-    if(perf)Object.assign(payload,{employee:item.employee,month:period(item),version:record?.version});
+    if(perf)Object.assign(payload,{employee:item.employee,month:period(item),owner:item.owner,version:record?.version});
     else if(item.id)payload.id=item.id;
     const save=form.querySelector('[type=submit]'),error=$('formError');
     function pending(flag){
@@ -282,6 +302,100 @@ function edit(action,item={},record){
     }
   };
 }
+// The board reads only saved data. Workbook previews are excluded.
+const boardFilter={month:'2026-11',owner:'',metric:'score',band:''};
+const metricNames={score:'综合得分',sales:'销售达成率',pay:'回款达成率'};
+function boardRows(month){
+  const numeric=v=>v==null||v===''||!Number.isFinite(+v)?null:Number(v);
+  return flowState.people.filter(p=>p.joined.slice(0,7)<=month).map(p=>{
+    if(p.legacy&&month==='2026-11'){
+      const record=p.legacyScores[0];
+      const rate=prefix=>record?numeric(p.legacyGoals.find(g=>g.kra.startsWith(prefix))?.progress):null;
+      const score=numeric(record?.final_score);
+      return {p,month,score,sales:rate('销售'),pay:rate('回款'),stage:score==null?'missing':'draft'};
+    }
+    const r=flowState.reviews.find(x=>x.employee===p.employee&&x.month===month);
+    return {p,month,score:numeric(r?.score),sales:numeric(r?.rates?.[0]),pay:numeric(r?.rates?.[1]),stage:r?.stage||'new'};
+  });
+}
+function boardAverage(rows,key){
+  const valid=rows.map(r=>r[key]).filter(Number.isFinite);
+  return valid.length?valid.reduce((s,n)=>s+n,0)/valid.length:null;
+}
+function rankBar(value,avg,metric){
+  if(value==null)return '<span class="dim">暂无指标</span>';
+  const color={score:'#12826e',sales:'#148d78',pay:'#5686cc'}[metric];
+  return '<svg class="rankPlot" width="100%" height="26" aria-hidden="true">'+
+    '<rect y="6" height="14" width="100%" rx="4" fill="#edf2f4"/>'+
+    '<rect y="6" height="14" width="'+Math.min(100,Math.max(0,value))+'%" rx="4" fill="'+color+'"/>'+
+    '<line x1="'+avg+'%" x2="'+avg+'%" y1="2" y2="24" stroke="#b9671c" stroke-width="2" stroke-dasharray="3 2"/></svg>';
+}
+function paintBoard(){
+  const {month,metric,band}=boardFilter;
+  const all=boardRows(month);
+  const owners=[...new Set(all.map(x=>ownerAt(x.p,month)))];
+  if(!owners.includes(boardFilter.owner))boardFilter.owner='';
+  const owner=boardFilter.owner, rows=all.filter(x=>!owner||ownerAt(x.p,month)===owner);
+  const scored=rows.filter(x=>x.score!=null);
+  const reviewed=scored.filter(x=>x.stage==='reviewed').length;
+  const draft=scored.filter(x=>x.stage==='draft').length;
+  const means=Object.fromEntries(Object.keys(metricNames).map(k=>[k,boardAverage(scored,k)]));
+  const value=n=>n==null?'—':n.toFixed(2);
+  const stat=(label,id,v,unit,hint)=>'<div class="statBox"><span>'+label+'</span><div class="statVal"><b id="'+id+'">'+v+'</b><small>'+unit+'</small></div><small>'+hint+'</small></div>';
+  const options=(list,selected)=>list.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(t)+'</option>').join('');
+  const stats=stat('已出分','boardCount',scored.length,' / '+rows.length+' 人','按入职日期筛选在职员工')+
+    stat('平均得分','boardMean',value(means.score),' 分','满分 100 · 未出分不计入')+
+    stat('已复核','boardReviewed',reviewed,' 人','原有草稿 '+draft+' 人 · 待复核 '+(scored.length-reviewed-draft)+' 人')+
+    stat('未出分','boardMissing',rows.length-scored.length,' 人','待定目标 '+rows.filter(x=>x.stage==='new').length+' 人 · 待录实绩 '+rows.filter(x=>x.stage==='planned').length+' 人');
+  const bands=[['high','95 分及以上',x=>x.score>=95],['middle','90 至不足 95',x=>x.score>=90&&x.score<95],['low','低于 90 分',x=>x.score!=null&&x.score<90],['pending','未出分',x=>x.score==null]];
+  const bars=bands.map(([id,t,match])=>{
+    const n=rows.filter(match).length;
+    return '<button class="band '+(band===id?'on':'')+'" data-band="'+id+'" aria-pressed="'+(band===id)+'"><span>'+t+'</span><progress max="'+Math.max(1,rows.length)+'" value="'+n+'"></progress><b>'+n+' 人</b></button>';
+  }).join('');
+  const active=bands.find(x=>x[0]===band);
+  const ranked=[...rows].sort((a,b)=>(b[metric]??-1)-(a[metric]??-1)||a.p.number.localeCompare(b.p.number));
+  const rankedHtml=ranked.filter(r=>!active||active[2](r)).map(r=>{
+    const n=r[metric],rank=n==null?'—':ranked.findIndex(x=>x[metric]===n)+1;
+    const title=['销售','回款'].map((label,i)=>{const v=i?r.pay:r.sales;return label+' '+(v==null?'暂无数据':value(v)+'%')}).join(' · ');
+    return '<button class="rankLine '+(n==null?'missing':'')+'" data-number="'+esc(r.p.number)+'" title="'+title+' · 查看档案">'+
+      '<i>'+rank+'</i><div class="rankName"><b>'+esc(r.p.name)+'</b><small>'+esc(r.p.number)+'<span class="rankStage"> · '+esc(phases[r.stage]||'暂无考评')+'</span></small></div>'+
+      (r.score==null?'<span class="dim">'+esc(phases[r.stage]||'暂无考评')+'</span>':rankBar(n,means[metric],metric))+'<strong>'+value(n)+(metric!=='score'&&n!=null?'%':'')+'</strong></button>';
+  }).join('');
+  const bench=['sales','pay'].map(k=>'<div class="bench '+k+'"><div class="row"><span>'+metricNames[k]+'</span><b>'+value(means[k])+(means[k]==null?'':'%')+'</b></div>'+
+    (means[k]==null?'':'<progress max="100" value="'+means[k]+'"></progress>')+'</div>').join('');
+  const head=(title,help,control='')=>'<div class="chartHead"><div><h3>'+title+'</h3><p>'+help+'</p></div>'+control+'</div>';
+  live.innerHTML='<div class="board"><div class="page-head"><div><div class="eyebrow">销售代表 · 已保存的月度考评</div><h1>绩效看板</h1></div>'+
+    '<div class="actions"><label><span>考核月</span><select id="boardMonth">'+options([['2026-11','2026 年 11 月'],['2026-12','2026 年 12 月']],month)+'</select></label>'+
+    '<label><span>考核人</span><select id="boardOwner">'+options([['','全部考核人'],...owners.map(o=>[o,o])],owner)+'</select></label>'+btn('boardReload','刷新')+'</div></div>'+
+    '<div class="boardStats">'+stats+'</div><div class="boardGrid"><section class="panel rankPanel">'+
+    head('员工表现',active?'筛选中 · '+active[1]+'，保留组内名次':'点击员工，查看个人表现与考评依据','<select aria-label="排序指标" id="boardMetric">'+options(Object.entries(metricNames),metric)+'</select>')+
+    '<div class="rankLegend"><span>名次　员工 / 工号</span><span>橙色虚线 · 均值 '+value(means[metric])+(metric==='score'?' 分':'%')+'</span></div>'+
+    '<div id="rankChart">'+(rankedHtml||'<p class="empty">这个分段暂无员工</p>')+'</div></section>'+
+    '<div class="boardSide"><section class="panel">'+head('得分分布','点选分段筛选员工',band?btn('clearBand','清除筛选','link'):'')+'<div class="bands">'+bars+'</div></section>'+
+    '<section class="panel">'+head('平均达成率','按已出分员工计算，单项最高 100%')+'<div class="benchMarks">'+bench+'</div></section></div></div>'+
+    '<div class="boardTools"><small>本机演示 · 包含考评草稿，未出分员工不参与排名。</small>'+btn('boardPeriod','导入半年与年度考评','link')+btn('efficiencyOpen','对比处理用时','link')+'</div>'+
+    '<p class="boardNote">分段仅用于查看分布。表格试算需保存至考评后才在这里显示。</p></div>';
+  bind('boardPeriod',()=>periodImport());
+  bind('efficiencyOpen',()=>efficiencyDialog());
+  for(const [id,k] of [['boardMonth','month'],['boardOwner','owner'],['boardMetric','metric']]){
+    $(id).onchange=e=>{boardFilter[k]=e.target.value;if(k!=='metric')boardFilter.band='';paintBoard()};
+  }
+  bind('boardReload',()=>openHR('dashboard'));
+  bind('clearBand',()=>{boardFilter.band='';paintBoard()});
+  for(const el of live.querySelectorAll('[data-band]'))el.onclick=()=>{boardFilter.band=el.dataset.band===band?'':el.dataset.band;paintBoard()};
+  for(const el of live.querySelectorAll('.rankLine'))el.onclick=async()=>{
+    const {p}=rows.find(x=>x.p.number===el.dataset.number);
+    monthById[p.employee]=month;
+    await openHR('employees',p.employee,true);
+    if(innerWidth<=910)$('archive').scrollIntoView({block:'start'});
+  };
+}
+
+bind('dashboard',()=>openHR('dashboard'));
 bind('reviews',()=>openHR('reviews'));
+window.addEventListener('hashchange',()=>{
+  const dest=location.hash.slice(1);
+  if(!sending&&!$('dialog').open&&flowPages.includes(dest)&&dest!==viewId)openHR(dest);
+});
 const firstPage=location.hash.slice(1);
-openHR(flowPages.includes(firstPage)?firstPage:'hiring');
+openHR(flowPages.includes(firstPage)?firstPage:'dashboard');

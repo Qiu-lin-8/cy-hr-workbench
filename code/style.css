@@ -102,3 +102,25 @@ input[type=range]{width:100%;accent-color:var(--green);margin:20px 0}
 .push{margin-top:10px}.candidate{padding:26px}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:25px 0}.steps>div{border-left:2px solid var(--line);padding:5px 15px}.steps h3{margin:10px 0;overflow-wrap:anywhere}button:disabled{opacity:.65;cursor:wait}
 @media(max-width:800px){.steps{grid-template-columns:1fr 1fr}.candidate{padding:18px}nav{gap:10px}.top{gap:12px}}
 @media(max-width:470px){nav{gap:3px}nav button{font-size:12px}.steps h3{font-size:13px}.steps>div{padding-left:8px}}
+
+.personalViz{margin:16px 0;padding:14px 16px;border:1px solid #e1ece8;border-radius:12px;background:#f8fbfa;line-height:1.45;color:#263e45;font-variant-numeric:tabular-nums}
+.personalViz .pvTop,.personalViz .pvTrend{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.personalViz .pvTop b{font-size:14px}
+.personalViz .pvTop span,.personalViz small,.personalViz .pvLegend{font-size:12px;color:#5b7079}
+.personalViz .pvItem{display:grid;grid-template-columns:38px minmax(0,1fr) 69px 69px;align-items:center;column-gap:9px;margin-top:5px;text-align:right;white-space:nowrap;font-size:13px}
+.personalViz .pvItem>:first-child{text-align:left}
+.personalViz .pvItem>b,.personalViz .pvTrend b{color:#086958;font-weight:650}
+.personalViz .pvItem svg{display:block;width:100%;height:13px;fill:#e5eeed}
+.personalViz .pvOwn,.personalViz .pvMe:before{fill:#198670;background:#198670}
+.personalViz .pvAvg,.personalViz .pvMean:before{fill:#87a5c8;background:#87a5c8}
+.personalViz .pvLegend{font-size:12px;margin-top:7px}
+.personalViz .pvLegend>:first-child{grid-column:span 2}
+.personalViz .pvMe:before,.personalViz .pvMean:before{content:"";display:inline-block;height:7px;width:7px;vertical-align:1px;margin-right:5px;border-radius:2px}
+.personalViz p{margin:10px 0 4px;font-size:13px;font-weight:550}
+.personalViz small{display:block}
+.personalViz .pvTrend{border-top:1px solid #e1ece8;margin:8px 0;padding-top:8px;font-size:12px}
+@media(max-width:480px){
+  .personalViz{padding:12px}
+  .personalViz .pvItem{grid-template-columns:30px minmax(0,1fr) 57px 57px;column-gap:6px;font-size:12px}
+  .personalViz p{font-size:12px}
+}

@@ -108,8 +108,7 @@ def main():
 
         def guard(route):
             req = route.request
-            if req.method == "GET" and req.url in {BASE, BASE + "#home", BASE + "app.js", BASE + "flow.js",
-                                                  BASE + "style.css", BASE + "flow.css", BASE + "favicon.ico"}:
+            if req.method == "GET" and req.url.startswith(BASE):
                 return route.continue_()
             if req.method == "POST" and (req.url in {BASE + p for p in ("demo", "import", "review")}
                     or (req.url == BASE + "flow" and req.post_data_json == {"action": "read"})):
