@@ -29,6 +29,7 @@ class ArchiveAcceptance(unittest.TestCase):
         self.addCleanup(self.http.close)
         self.http.trust_env = False
         self.http.headers.update({'Origin': BASE, 'X-HR-Demo': '1'})
+        self.http.headers['X-View']=self.http.post(BASE+'/view',json=dict(role='hr',month='2026-12'),timeout=8).json()['token']
         health = self.http.get(BASE + '/health', timeout=8, allow_redirects=False)
         self.assertEqual(health.status_code, 200)
         self.assertEqual(health.json().get('app'), 'hr065')

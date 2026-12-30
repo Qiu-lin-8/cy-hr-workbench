@@ -17,7 +17,7 @@ def base(app,source,resume):
     return dict(id=app.name,name=app.applicant_name,email=app.email_id,resume=resume,
                 source=source,stage='applied',screen='',interview='',interviewer='',
                 reason='',opening=OPENING,offer='',employee='',number='',code='',owner='',
-                joined='',events=[],role=ROLE)
+                joined='',events=[],role=ROLE,questions=[],questionVersion=0)
 
 def list_candidates():
     docs=frappe.get_list('Job Applicant',filters={'job_title':OPENING},
@@ -84,6 +84,46 @@ def onboard(d,c,a):
     require(emp.job_applicant==a.name and emp.employee_number==number and emp.employee_name==c['name'],'员工信息校验未通过')
     c.update(employee=emp.name,number=number,code=code,owner=owner,joined=str(day),stage='hired')
 
+def save_questions(c, data):
+    """Only HR-selected prompts are persisted. A lexical match is never a verified decision."""
+    revision = c.get('questionVersion', 0)
+    require(type(data.get('questionVersion')) is int and data['questionVersion'] == revision,
+            '问题清单已更新，请刷新后重新核对')
+    items = data.get('questions')
+    require(isinstance(items, list) and len(items) <= 6, '每人最多保留 6 个面试问题')
+    prompts, seen = [], set()
+    for item in items:
+        require(isinstance(item, dict), '请检查问题清单')
+        prompt = text(item, 'question', '面试问题', 180)
+        require(prompt not in seen, '面试问题重复，请合并后保存')
+        seen.add(prompt)
+        judgment = text(item, 'judgment', '原工具分析', 600) if item.get('judgment') else ''
+        evidence = text(item, 'evidence', '简历引文', 300) if item.get('evidence') else ''
+        require(not judgment or judgment in c.get('aiNote', ''), '原工具分析内容无法核对，请刷新')
+        require(not evidence or evidence in c['resume'], '简历引文无法核对，请按原文摘录')
+        prompts.append(dict(question=prompt, judgment=judgment, evidence=evidence, answer=''))
+    if prompts == c.get('questions', []):
+        return False
+    c.update(questions=prompts, questionVersion=revision + 1)
+    return True
+
+
+def record_answers(c, data):
+    questions = c.get('questions', [])
+    if not questions and not data.get('answers'):
+        return
+    require(type(data.get('questionVersion')) is int and data['questionVersion'] == c.get('questionVersion', 0),
+            '问题清单已更新，请刷新后补充面试答复')
+    answers = data.get('answers')
+    require(isinstance(answers, list) and len(answers) == len(questions), '请按问题逐条填写面试答复')
+    values = []
+    for q, item in zip(questions, answers):
+        require(isinstance(item, dict) and item.get('question') == q['question'], '面试问题已变化，请刷新')
+        values.append(text(item, 'answer', '面试答复或待确认原因', 400))
+    for q, answer in zip(questions, values):
+        q['answer'] = answer
+
+
 def act(data):
     action=data['action']
     if action=='apply':
@@ -98,7 +138,11 @@ def act(data):
         if action=='onboard' and phase=='hired':
             require(c['number']==data.get('number') and c['code']==data.get('code'),'已入职，无法创建第二份档案')
             return c
-        if action=='reject':
+        if action=='questions':
+            require(phase in ('applied','screened') and a.status in ('Open','Replied'), '仅可在面试前调整问题清单')
+            if not save_questions(c, data):
+                return c
+        elif action=='reject':
             require(phase in ('applied','screened','interviewed'),'当前状态无法终止招聘')
             c.update(stage='rejected',reason=text(data,'note','终止原因',600))
             a.status='Rejected'
@@ -114,6 +158,7 @@ def act(data):
                     require(c['evidence'] in c['resume'],'请从原简历摘要直接摘录证据，核实后再通过')
                 c.update(stage='screened',screen=text(data,'note','初筛意见',600))
             elif action=='interview':
+                record_answers(c, data)
                 c.update(stage='interviewed',interviewer=text(data,'interviewer','面试人',40),interview=text(data,'note','面试意见',800))
             elif action=='offer':
                 offer=frappe.get_doc(dict(doctype='Job Offer',job_applicant=a.name,applicant_name=a.applicant_name,

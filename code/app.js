@@ -28,7 +28,7 @@ async function request(path,body='',message=''){
   if(busy)return;
   busy=true;
   try{
-    const result=await fetch('/'+path,{method:'POST',headers:{'X-HR-Demo':'1','X-Batch':data?.batch||''},body});
+    const result=await demoFetch('/'+path,{method:'POST',headers:{'X-HR-Demo':'1','X-Batch':data?.batch||''},body});
     if(!result.ok)throw Error((await result.json()).message);
     if(path==='export'){
       const url=URL.createObjectURL(await result.blob());
@@ -36,14 +36,17 @@ async function request(path,body='',message=''){
       setTimeout(()=>URL.revokeObjectURL(url),3000);
     }else{
       data=await result.json();
-      if(['demo','import','fixed'].includes(path)){filter='all';$('search').value='';selected=0}
+      activeBatch=data.batch;
+      if(['demo','import','fixed','compare'].includes(path)){filter='all';$('search').value='';selected=0}
       if(path==='weight'&&filter==='done')filter='all';
       render();
     }
     if(path==='sync'){
+      flowState=null;
       const rec=data.rows[Number(body)].receipt;
       toast(rec.changed?'草稿已更新，后台回读 '+rec.score+' 分':'与后台草稿一致，未重复写入');
     } else if(message)toast(message);
+    if(path!=='export'&&viewId==='desk'&&flowState)paintDesk();
   }catch(e){toast(e.message==='Failed to fetch'?'本地服务未启动，请重新打开启动文件。':e.message)}
   finally{busy=false}
 }
@@ -85,6 +88,8 @@ function detail(r){
   $('detail').innerHTML='<div class="row">'+staff(r)+badge(r)+'</div><div class="hr"></div>'+
     (issue?'<div class="alert"><b>'+esc(r.issues.join('、'))+'</b></div><p class="explain">'+hint+'</p>':
     '<div class="row"><div><small>月度试算分</small><div class="score"><strong>'+r.score+'</strong><small>/ 100</small></div></div>'+formula+'</div>')+
+    (r.referenceScore!=null?'<div class="evidence">'+pair('原表得分 · G'+r.salesRows[0],r.referenceScore)+
+      pair('试算分',r.score??'—')+pair('试算减原表',r.scoreDelta==null?'不可比较':(Number(r.scoreDelta)>0?'+':'')+r.scoreDelta+' 分')+'</div>':'')+
     (r.salesRows.length===1?metric(r,0)+metric(r,1):'')+
     '<div class="evidence">'+pair('业务员编号',r.code||'缺失')+pair('考核人',r.owner||'未确定')+pair('人员映射',r.peopleRow?'第 '+r.peopleRow+' 行':'无匹配')+
     pair('月度经营',r.salesRows.length?'第 '+r.salesRows.join('、')+' 行':'无匹配')+'</div>'+
@@ -115,13 +120,14 @@ function dialog(title,html){
   if(!$('dialog').open)$('dialog').showModal();
 }
 function loadDialog(){
-  dialog('导入月度数据','<p class="explain">使用一份 Excel，包含「人员映射」和「月度经营」两张表。每人每月一行，编号保留文本格式。仅限虚构或经授权脱敏的数据。</p>'+
+  dialog('导入月度数据','<p class="explain">使用一份 Excel，包含「人员映射」和「月度经营」两张表。每人每月一行，编号保留文本格式。可在月度经营 G 列附「原表得分」，系统会核对差异。仅限虚构或经授权脱敏的数据。</p>'+
     '<div class="evidence"><div class="row"><a href="/sample.xlsx" download="销售月考_虚构样例.xlsx">下载含异常样例</a><a href="/fixed.xlsx" download="销售月考_修正样例.xlsx">下载修正样例</a></div></div>'+
     '<button id="pick" class="wide primary">选择本地 .xlsx 文件</button><p class="explain">每表最多 1,000 行，文件上限 2 MB。成功导入会重置权重和复核状态。刷新前请导出。</p>'+
     '<div class="hr"></div><h3>快速体验</h3><p class="explain">修正样例已补齐回款，并将误填的 S-360 更正为 S-306。两份数据均为虚构。</p>'+
-    '<div class="actions"><button id="reset">恢复初始样例</button><button id="fixed">载入修正样例</button></div>');
+    '<div class="actions"><button id="reset">恢复初始样例</button><button id="fixed">载入修正样例</button></div><div class="row push"><a href="/compare.xlsx" download="销售月考_分差样例.xlsx">下载分差样例</a><button id="compare">载入分差样例</button></div>');
   $('pick').onclick=()=>$('file').click();
   $('reset').onclick=()=>{$('dialog').close();request('demo','','已恢复虚构样例')};
+  $('compare').onclick=()=>{$('dialog').close();request('compare','','已载入分差样例，请核对月度经营 G2')};
   $('fixed').onclick=()=>{$('dialog').close();request('fixed','','已载入修正样例，请重新复核')};
 }
 function rules(){
@@ -147,9 +153,9 @@ $('file').onchange=e=>{
   if(!f.name.toLowerCase().endsWith('.xlsx')||f.size>2097152)return toast('请选择不超过 2 MB 的 xlsx 文件');
   request('import',f,'已导入。请检查匹配与试算结果。');
 };
-$('sources').onclick=()=>dialog('数据来源','<h3>本地 Excel · '+esc(data?.origin||'等待载入')+'</h3><p class="explain">按业务员编号与工号关联。本批数据仅在本机服务内存中处理，重启服务后清空。</p>'+
-  '<h3>本机人事后台 · Frappe HR</h3><p class="explain">候选人、员工档案、考评和复核记录保存在本机。在月考表单中可带入已复核的月报，确认后保存。直接同步仅限原六人的 2026 年 11 月草稿。单机共用一个人事测试账号。</p><h3>钉钉 · 页面未接入</h3><p class="explain">可通过独立只读工具验证测试部门的人员标识。此页没有免登、通讯录同步或审批权限。</p>'+
-  '<h3>T+ · 未接入</h3><p class="explain">暂以标准表格导入。实际导出粒度、回款口径和接口授权待核实。</p><h3>异常提示 · 本地规则</h3><p class="explain">无外部 AI 调用。表格复核状态仅在本批次内有效。同步后会保存目标和考评草稿，不触发正式审批。</p>');
+$('sources').onclick=()=>dialog('数据与接入','<h3>本地 Excel · '+esc(roleView.role==='hr'?data?.origin||'等待载入':'仅 HR 可处理')+'</h3><p class="explain">按业务员编号与工号关联。本批数据仅在本机服务内存中处理，重启服务后清空。</p>'+
+  '<h3>Frappe HR · '+(flowState?'本次已读取本机数据':'当前未读取')+'</h3><p class="explain">候选人、员工档案、考评和复核记录保存在本机。在月考表单中可带入已复核的月报，确认后保存。直接同步仅限原六人的 2026 年 11 月草稿。单机共用一个人事测试账号。演示视角可以自由切换，正式上线须接入企业身份和授权。</p><h3>钉钉、OA 与内部知识库 · 未接入</h3><p class="explain">可通过独立只读工具验证测试部门的人员标识。保留招聘申请号和培训凭据，由经办人在原工具核实。未开通免登、通讯录同步或审批权限。</p>'+
+  '<h3>T+ · 未接入</h3><p class="explain">暂以标准表格导入。实际导出粒度、回款口径和接口授权待核实。</p><h3>复核 · 原工具分析与本地规则</h3><p class="explain">原工具分析可手工粘贴，模型生成未接入。表格复核状态仅在本批次内有效。同步后会保存目标和考评草稿，不触发正式审批。</p>');
 function confirmSync(r){
   if(busy)return;
   const current=data.batch;
@@ -164,50 +170,4 @@ function confirmSync(r){
     await request('sync',JSON.stringify(r.key));
     if(b.isConnected){b.disabled=false;b.textContent='同步考评草稿'}
   };
-}
-
-request('demo');
-
-function personInsights(p,m){
-  const rows=boardRows(m).filter(r=>Number.isFinite(r.score));
-  const own=rows.find(r=>r.p.employee===p.employee);
-  const title='<div class="pvTop"><b>个人对比</b><span>'+esc(m)+' · 考评草稿</span></div>';
-  const wrap=html=>'<section class="personalViz" aria-label="个人月度绩效对比">'+title+html+'</section>';
-  if(!own)return wrap('<p>本月尚无个人分数，暂不参与均值计算。</p>');
-
-  const fixed=v=>v.toFixed(2);
-  const capped=v=>Math.min(100,Math.max(0,v));
-  const lines=[['score','得分',''],['sales','销售','%'],['pay','回款','%']].map(([key,label,unit])=>{
-    const group=rows.map(r=>r[key]).filter(Number.isFinite).map(capped);
-    if(!group.length||!Number.isFinite(own[key]))return null;
-    const mine=capped(own[key]), mean=group.reduce((a,b)=>a+b,0)/group.length;
-    const delta=Number(fixed(mine-mean));
-    const bars='<svg viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true">'+
-      '<rect width="100" height="5" rx="1.5"/><rect y="9" width="100" height="5" rx="1.5"/>'+
-      '<rect class="pvOwn" width="'+mine+'" height="5" rx="1.5"/>'+
-      '<rect class="pvAvg" y="9" width="'+mean+'" height="5" rx="1.5"/></svg>';
-    return {key,label,delta,n:group.length,html:'<div class="pvItem"><span>'+label+'</span>'+bars+
-      '<b>'+fixed(mine)+unit+'</b><span>'+fixed(mean)+unit+'</span></div>'};
-  }).filter(Boolean);
-  const metrics=lines.filter(item=>item.key!=='score').sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
-  let hint='';
-  if(rows.length===1)hint='本月仅本人有分，暂无其他员工可对比。';
-  else if(metrics.length===2&&metrics.every(x=>x.n===rows.length)){
-    const [a,b]=metrics;
-    if(!a.delta)hint='销售与回款均达到当月平均水平。';
-    else if(Math.abs(a.delta)===Math.abs(b.delta))hint='两项与均值的差距均为 '+fixed(Math.abs(a.delta))+' 个百分点。';
-    else hint=a.label+'差距较大，'+(a.delta>0?'高于':'低于')+'均值 '+fixed(Math.abs(a.delta))+' 个百分点。';
-  }else hint='部分进度缺失，各项仅统计有记录的员工。';
-
-  // Use the current score for each calendar month. Corrections in a month are never separate observations.
-  const months=['2026-11','2026-12'].map(t=>t===m?own:boardRows(t).find(r=>r.p.employee===p.employee));
-  let trend='';
-  if(months.every(r=>Number.isFinite(r?.score))){
-    const [nov,dec]=months.map(r=>r.score), change=Number(fixed(dec-nov));
-    trend='<div class="pvTrend">11 月 '+fixed(nov)+' → 12 月 '+fixed(dec)+
-      '<b>'+(change===0?'持平':(change>0?'上升 ':'下降 ')+fixed(Math.abs(change))+' 分')+'</b></div>';
-  }
-  return wrap('<div class="pvItem pvLegend"><span>0–100</span><span class="pvMe">本人</span><span class="pvMean">月均</span></div>'+
-    lines.map(x=>x.html).join('')+'<p>'+hint+'</p>'+trend+
-    '<small>全员月均含本人，共 '+rows.length+' 人有分。销售、回款计分进度各封顶 100%。</small>');
 }

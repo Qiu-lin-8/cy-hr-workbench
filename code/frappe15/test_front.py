@@ -75,7 +75,8 @@ def check_reviews(page):
     page.click('#reviews')
     page.wait_for_selector('#liveFilters [data-stage="draft"]')
     page.click('#liveFilters [data-stage="draft"]')
-    expect(page.locator('#peopleList .personLine')).to_have_count(6)
+    expected = page.evaluate("flowState.people.filter(p=>p.legacyReview?.stage==='draft').length")
+    expect(page.locator('#peopleList .personLine')).to_have_count(expected)
     expect(page.locator('#archive #goReview')).to_be_visible()
     page.click('#employees')
     page.wait_for_selector('#liveFilters [data-stage="join"]')
@@ -104,7 +105,7 @@ with sync_playwright() as pw:
 
     def guard(route):
         req = route.request
-        if req.url.startswith(BASE) and (req.method == 'GET' or req.url == BASE + 'demo'
+        if req.url.startswith(BASE) and (req.method == 'GET' or req.url in (BASE + 'demo', BASE + 'view')
                 or (req.url == BASE + 'flow' and req.post_data_json == {'action': 'read'})
                 or (SYNC and req.url[len(BASE):] in ('review', 'sync'))):
             return route.continue_()

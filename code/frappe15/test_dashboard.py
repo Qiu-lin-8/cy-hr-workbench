@@ -20,7 +20,9 @@ OWNER = '周岑'
 def snapshot():
     with requests.Session() as session:
         session.trust_env = False
-        res = session.post(BASE + 'flow', headers={'X-HR-Demo': '1'}, json={'action': 'read'},
+        session.headers['X-HR-Demo']='1'
+        session.headers['X-View']=session.post(BASE+'view', json=dict(role='hr',month=NOV), timeout=8).json()['token']
+        res = session.post(BASE + 'flow', json={'action': 'read'},
                            allow_redirects=False, timeout=60)
         assert res.status_code == 200, ('读取本地人事快照失败', res.status_code)
         return res.json()
@@ -165,7 +167,7 @@ def main():
         def guard(route):
             req = route.request
             if (req.method == 'GET' and req.url.startswith(BASE)) or (
-                req.method == 'POST' and (req.url == BASE + 'demo' or (
+                req.method == 'POST' and (req.url in (BASE + 'demo', BASE + 'view') or (
                     req.url == BASE + 'flow' and req.post_data_json == {'action': 'read'}))):
                 return route.continue_()
             errors.append('拦截了非只读请求 ' + req.url.split('?')[0])

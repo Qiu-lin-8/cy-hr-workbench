@@ -1,0 +1,51 @@
+/* Candidate evidence, interview notes and monthly review. */
+.asReview {
+  grid-column:1/-1; min-width:0; padding:16px; margin-block:17px; font-size:13px; line-height:1.65;
+  color:#243f42; background:#f5faf8; border:1px solid #d8e8e2; border-radius:13px; overflow-wrap:anywhere
+}
+.asReview .asHeading { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; justify-content:space-between }
+.asReview .asHeading b { font-size:14px; font-weight:650; color:#174a43 }
+.asReview .asHeading small { flex:1 1 120px; text-align:right }
+.asReview .asHeading:last-child small:first-child { text-align:left }
+.asReview small, .asReview .asHint { color:#536e6b; font-size:12px; line-height:1.7 }
+.asReview p { margin:6px 0 0 }
+.asReview button { padding:7px 11px; font-size:13px; color:#076452; border-color:#c9ded6; line-height:1.55 }
+.asReview button:hover { background:#e8f4ed; border-color:#77ac9f }
+.asReview button:focus-visible { outline:3px solid #168470; outline-offset:2px }
+.asReview button:disabled { opacity:.65; cursor:wait }
+.asReview .asClaims { display:grid; gap:6px; margin-block:11px }
+.asReview .asClaims button { justify-content:start; text-align:left; font-weight:500; color:#324e4d; overflow-wrap:anywhere }
+.asReview .asClaims button[aria-pressed="true"] { border-color:#67a996; background:#e2f2ec; color:#075848; box-shadow:inset 3px 0 #14715d }
+.asReview .asSource { margin:12px 0; padding:13px; border-radius:9px; background:white; border:1px solid #e1eae7 }
+.asReview .asSource small { margin-left:9px; color:#83531d }
+.asReview .asSource p { margin-top:5px; color:#253e44; white-space:pre-wrap; line-height:1.9 }
+.asReview mark { background:#ffe5a7; color:#543805; border-radius:3px; padding-block:2px }
+.asReview .asQuestions { margin:7px 0 0; padding-left:19px }
+.asReview .asQuestions li+li { margin-top:9px }
+.asReview .asQuestions p, .asReview .asQuestions small { display:block; margin-top:3px; white-space:pre-wrap }
+.asReview .asAdd { margin-top:10px; width:100%; background:#086958; color:white; border-color:#086958 }
+.asReview .asAdd:hover { background:#064e43 }
+#flowForm .asReview { margin:7px 0 0 }
+#flowForm .asReview .asQuestion { border-top:1px solid #d9e7e2; padding:11px 0 }
+#flowForm .asReview .asJudgment { white-space:pre-wrap; color:#3e655f }
+#flowForm .asReview label { display:grid; min-width:0; gap:5px; margin:8px 0; color:#244e49 }
+#flowForm .asReview textarea {
+  background:white; color:#182c35; font:inherit; font-weight:400; resize:vertical; width:100%; max-width:100%;
+  min-width:0; min-height:66px; border:1px solid #cbdbd6; border-radius:8px; padding:8px 10px
+}
+#flowForm .asReview textarea:focus-visible { outline:2px solid #168470; outline-offset:1px }
+.asReview .asMetrics { margin-block:11px; display:grid; gap:6px }
+.asReview .asMetrics button { justify-content:space-between; text-align:left; font-weight:500; gap:12px }
+.asReview .asMetrics small { flex-shrink:0; color:#146a59 }
+.asReview .asWarn { color:#8c531a; background:#fff3df; padding:8px 10px; border-radius:7px; font-size:12px }
+.asReview.asMonthly .asHeading:last-child { margin-top:12px; padding-top:10px; border-top:1px solid #daebe4 }
+@media(max-width:540px){
+  .asReview { padding:12px; margin-block:12px }
+  .asReview .asHeading small { flex-basis:auto; text-align:left }
+  .asReview button { min-height:40px }
+  .asReview .asMetrics button { gap:6px }
+  #flowForm .asReview input, #flowForm .asReview textarea { font-size:16px }
+}
+@media(prefers-reduced-motion:reduce){
+  #live .asReview button, #flowForm .asReview button { transition:none; animation:none }
+}

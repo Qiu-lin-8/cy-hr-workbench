@@ -41,6 +41,57 @@ class Rules(unittest.TestCase):
         r=calculate(self.changed([(1,'F2',0)]),70)['rows'][0]
         self.assertEqual(r['score'],'66.50')
 
+    def test_optional_reference_and_legacy(self):
+        empty=[(1,'G'+str(i),None) for i in range(2,8)]
+        old=calculate(self.changed([(1,'G1',None),*empty]),70)
+        blank=calculate(self.changed([(1,'G1','原表得分'),*empty]),70)
+        self.assertEqual(old,blank)
+        self.assertTrue(all(r['referenceScore'] is None and r['scoreDelta'] is None for r in old['rows']))
+        self.assertEqual(load_workbook(BytesIO(export(old))).active.max_column,16)
+        for changes in [[(1,'G1',None),(1,'G2',91.7)],[(1,'G1','其他得分')],
+                        [(1,'G1','原表得分'),(1,'H2',1)],[(1,'G1','原表得分'),(1,'G2','=91+0.7')]]:
+            with self.assertRaises(ValueError):
+                self.changed(changes)
+
+    def test_reference_difference_and_export(self):
+        d=calculate(self.changed([(1,'G1','原表得分'),(1,'G2','90.00'),(1,'G3',100),(1,'G4',0)]),70)
+        for i,(raw,score,delta) in enumerate([('90.00','91.70','1.70'),('100','98.35','-1.65'),('0','88.00','88.00')]):
+            r=d['rows'][i]
+            self.assertEqual((r['referenceScore'],r['score'],r['scoreDelta']),(raw,score,delta))
+            self.assertEqual(r['salesRows'],[i+2])
+            self.assertEqual(len(r['values']),4)
+            self.assertEqual(r['issues'],['试算分与原表得分不一致'])
+            with self.assertRaises(ValueError):review(d,i)
+        sheet=load_workbook(BytesIO(export(d))).active
+        self.assertEqual((sheet['F2'].value,sheet['Q2'].value,sheet['R2'].value),('待核查','90.00',1.7))
+        self.assertEqual(sheet['R3'].value,-1.65)
+
+    def test_reference_rounding_zero_and_recalculate(self):
+        src=self.changed([(1,'G1','原表得分'),(1,'G2',91.7),(1,'D3',0),(1,'F3',0),(1,'G3',0),
+                          (1,'G6','88.87')])
+        d=calculate(src,70)
+        for i in (0,1,4):
+            self.assertEqual(d['rows'][i]['scoreDelta'],'0.00')
+            review(d,i)
+        self.assertEqual(d['rows'][1]['score'],'0.00')
+        new=calculate(src,50)
+        self.assertEqual(new['rows'][0]['scoreDelta'],'-2.20')
+        self.assertFalse(new['rows'][0]['reviewed'])
+        with self.assertRaises(ValueError):review(new,0)
+
+    def test_invalid_reference_or_missing_metrics(self):
+        for value in [-1,100.01,'0.123','NaN',True,'原值有误']:
+            with self.subTest(value=value):
+                d=calculate(self.changed([(1,'G1','原表得分'),(1,'G2',value)]),70)
+                r=d['rows'][0]
+                self.assertEqual(r['referenceScore'],str(value))
+                self.assertEqual(r['issues'],['原表得分格式有误'])
+                self.assertIsNone(r['scoreDelta'])
+                with self.assertRaises(ValueError):review(d,0)
+        r=calculate(self.changed([(1,'G1','原表得分'),(1,'G2',80),(1,'F2',None)]),70)['rows'][0]
+        self.assertEqual((r['score'],r['referenceScore'],r['scoreDelta']),(None,'80',None))
+        self.assertEqual(r['issues'],['缺少实际回款'])
+
     def test_missing_assessor(self):
         r=calculate(self.changed([(0,'D2',None)]),70)['rows'][0]
         self.assertIn('缺少考核人',r['issues'])

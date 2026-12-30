@@ -18,6 +18,7 @@ from openpyxl.utils import get_column_letter
 PEOPLE = ('工号','姓名','业务员编号','考核人')
 METRICS = ('销售目标','销售实绩','回款目标','实际回款')
 SALES = ('月份','业务员编号',*METRICS)
+SALES_WITH_SCORE = (*SALES,'原表得分')
 LIMIT = 2 * 1024 * 1024
 
 def celltext(x):
@@ -74,6 +75,19 @@ def example(clean=False):
     ],[18,90])
     return saved(book)
 
+def comparison_example():
+    book=Workbook()
+    book.remove(book.active)
+    make_sheet(book,'人员映射',PEOPLE,[['0126','陆青','S-426','周岑']],[16,20,21,20])
+    make_sheet(book,'月度经营',SALES_WITH_SCORE,[['2026-12','S-426',100000,115000,80000,76000,97.0]],
+               [17,19,20,20,20,20,18])
+    make_sheet(book,'填写说明',('项目','核对方法'),[
+        ['数据范围','虚构样本。原表为更正前的分数，实际回款是更正后的数据。'],
+        ['核查','按销售 70%、回款 30% 和单项封顶试算。到 G2 核查 97.00 分与试算 98.50 分的差异。'],
+        ['处理','按原始凭据确认回款与分数。请在原表修正后重新导入，禁止直接覆盖已发布记录。']
+    ],[18,90])
+    return saved(book)
+
 def read_rows(book,sheet,header):
     if sheet not in book.sheetnames:
         raise ValueError('找不到工作表「'+sheet+'」')
@@ -92,6 +106,10 @@ def read_rows(book,sheet,header):
             raise ValueError(f'{sheet} 第 {i} 行含公式或错误值，请粘贴为数值')
         values=[celltext(c.value) for c in row]
         if first:
+            if sheet=='月度经营' and '业务员编号' not in values and any('主管' in h for h in values):
+                raise ValueError('月度经营仅有主管汇总，请在原报表核对。缺少个人明细，不分摊或计分')
+            if sheet=='月度经营' and header==SALES and tuple(values[:7])==SALES_WITH_SCORE:
+                header=SALES_WITH_SCORE
             if tuple(values[:len(header)])!=header or any(values[len(header):]):
                 raise ValueError('请按样例填写「'+sheet+'」表头和列顺序')
             first=False
@@ -180,7 +198,9 @@ def calculate(source,weight):
             elif len(bycode[code])!=1: issues.append('一号对应多人')
             elif not matches: issues.append('缺经营记录')
         if len(matches)>1: issues.append('经营记录重复')
-        raw=matches[0][1][2:] if len(matches)==1 else ['']*4
+        source_row=matches[0][1] if len(matches)==1 else []
+        raw=source_row[2:6] if source_row else ['']*4
+        reference=(source_row[6] or None) if len(source_row)==7 else None
         nums=[number(s,METRICS[n],n%2==0,issues) for n,s in enumerate(raw)] if len(matches)==1 else [None]*4
         rates=[None,None]
         points=[None,None]
@@ -194,9 +214,17 @@ def calculate(source,weight):
             rates=[rounded(r*100) for r in ratio]
             points=list(map(rounded,parts))
             score=rounded(sum(parts))
+        delta=None
+        if reference is not None:
+            if not re.fullmatch(r'[0-9]{1,3}(?:\.[0-9]{1,2})?',reference) or Decimal(reference)>100:
+                issues.append('原表得分格式有误')
+            elif score is not None:
+                delta=rounded(Decimal(score)-Decimal(reference))
+                if delta!='0.00':
+                    issues.append('试算分与原表得分不一致')
         rows.append(dict(key=len(rows),emp=emp,name=name,code=code,owner=owner,peopleRow=i,
                         salesRows=[j for j,_ in matches],values=raw,rates=rates,points=points,
-                        issues=issues,score=score,reviewed=False))
+                        issues=issues,score=score,referenceScore=reference,scoreDelta=delta,reviewed=False))
     return dict(month=month,weight=weight,rows=rows,people=len(people),sales=len(sales))
 
 def review(data,key):
@@ -212,13 +240,20 @@ def export(data):
     b.remove(b.active)
     w=data['weight']
     result=[]
+    compare=any(r.get('referenceScore') is not None for r in data['rows'])
     for r in data['rows']:
         status='待核查' if r['issues'] else ('已复核' if r['reviewed'] else '待复核')
         result.append([data['month'],r['emp'],r['name'],r['code'],r['owner'],status,
             Decimal(r['score']) if r['score'] is not None else None,'、'.join(r['issues']),
             r['peopleRow'],','.join(map(str,r['salesRows'])),*r['values'],f'{w}%',f'{100-w}%'])
-    make_sheet(b,'试算复核表',('月份','工号','姓名','业务员编号','考核人','状态','试算分','待查原因','人员源行','经营源行',*METRICS,'销售权重','回款权重'),result,
-               [15,14,16,18,17,15,14,43,15,24,18,18,18,18,16,16])
+        if compare:
+            result[-1].extend([r['referenceScore'],Decimal(r['scoreDelta']) if r['scoreDelta'] is not None else None])
+    columns=('月份','工号','姓名','业务员编号','考核人','状态','试算分','待查原因','人员源行','经营源行',*METRICS,'销售权重','回款权重')
+    widths=[15,14,16,18,17,15,14,43,15,24,18,18,18,18,16,16]
+    if compare:
+        columns+=('原表得分','差额（试算分减原表得分）')
+        widths.extend([16,30])
+    make_sheet(b,'试算复核表',columns,result,widths)
     make_sheet(b,'试算说明',('事项','说明'),[['用途','仅供演示与人工复核，非正式考评或发薪依据。复核动作由本地演示者操作。'],
         ['来源',data.get('origin','本地样例')],['版本',f'示例 v1 · 销售 {w}% · 回款 {100-w}%'],
         ['规则','各实绩除以相应目标，单项最高按 100% 计，加权后保留两位小数。'],

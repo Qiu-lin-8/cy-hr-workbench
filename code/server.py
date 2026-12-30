@@ -3,17 +3,18 @@ import frappe_client, period_import
 import json, sys, secrets, webbrowser, threading
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from collections import OrderedDict
-from core import ROOT,parse,example,calculate,review,export,LIMIT
+from core import ROOT,parse,example,comparison_example,calculate,review,export,LIMIT
 
 HERE=ROOT/'code'
 HOST='127.0.0.1:18965'
 XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-samples={'/sample.xlsx':example(),'/fixed.xlsx':example(True),'/periods.xlsx':period_import.example()}
+samples={'/compare.xlsx':comparison_example(),'/sample.xlsx':example(),'/fixed.xlsx':example(True),'/periods.xlsx':period_import.example()}
 assets={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}
 assets.update({'/flow.js':('flow.js','text/javascript'),'/flow.css':('flow.css','text/css')})
-for part in ('archive','efficiency','evidence'):
+for part in ('archive','efficiency','evidence','growth','assist','analytics','desk'):
     assets['/'+part+'.js']=(part+'.js','text/javascript')
     assets['/'+part+'.css']=(part+'.css','text/css')
+views=OrderedDict()
 sessions=OrderedDict()
 previews=OrderedDict()
 lock=threading.Lock()
@@ -55,46 +56,70 @@ class App(BaseHTTPRequestHandler):
             if not 0<=n<=LIMIT:
                 raise ValueError('每个工作簿最多 2 MB')
             payload=self.rfile.read(n)
+            token=self.headers.get('X-View','')
+            if self.path=='/view':
+                if n>1024:raise ValueError('请选择有效演示视角')
+                v=json.loads(payload)
+                if not isinstance(v,dict) or v.get('role') not in ('hr','manager','boss','employee') or v.get('month') not in ('2026-11','2026-12'):
+                    raise ValueError('请选择有效演示视角及月份')
+                subject=v.get('subject','')
+                if not isinstance(subject,str) or len(subject)>32 or (v['role'] in ('manager','employee') and not subject.strip()):
+                    raise ValueError('请指定演示考核人或工号')
+                issued=secrets.token_urlsafe(24)
+                with lock:
+                    old=views.pop(token,None)
+                    group=old[1] if old else secrets.token_urlsafe(18)
+                    views[issued]=(dict(role=v['role'],subject=subject.strip(),month=v['month']),group)
+                    if len(views)>128:views.popitem(last=False)
+                return self.output(dict(token=issued))
+            with lock:
+                view,group=views.get(token,(None,None))
+            if not view:
+                return self.output({'message':'视角已失效，请刷新后重试'},status=403)
+            if self.path!='/flow' and view['role']!='hr':
+                return self.output({'message':'此操作仅限 HR 演示视角'},status=403)
             if self.path=='/flow':
-                if n>16384: raise ValueError('本次输入内容过长')
+                if n>32768: raise ValueError('本次输入内容过长')
                 data=json.loads(payload)
                 if not isinstance(data,dict) or str(data.get('action','')).startswith('period_'):
                     raise ValueError('请检查操作参数或通过界面导入已审结果')
+                data['_view']=view
                 return self.output(frappe_client.call('flow',data))
             if self.path=='/period-preview':
                 rows=period_import.parse(payload)
                 token=secrets.token_urlsafe(24)
                 ref='HR-'+secrets.token_hex(6).upper()
-                checked=frappe_client.call('flow',dict(action='period_preview',rows=rows,batch=ref))
+                checked=frappe_client.call('flow',dict(action='period_preview',rows=rows,batch=ref,_view=view))
                 with lock:
-                    previews[token]=(rows,ref)
+                    previews[group,token]=(rows,ref)
                     if len(previews)>8:previews.popitem(last=False)
                 return self.output(dict(batch=token,reference=ref,rows=rows,**checked))
             if self.path in ('/period-cancel','/period-confirm'):
                 with lock:
-                    entry=previews.pop(self.headers.get('X-Batch',''),None)
+                    entry=previews.pop((group,self.headers.get('X-Batch','')),None)
                 if self.path=='/period-cancel':return self.output({'cancelled':True})
                 if not entry:raise ValueError('预览已失效，请重新选择文件')
                 rows,ref=entry
-                return self.output(frappe_client.call('flow',dict(action='period_confirm',rows=rows,batch=ref)))
+                return self.output(frappe_client.call('flow',dict(action='period_confirm',rows=rows,batch=ref,_view=view)))
             if self.path in ('/snapshot','/hiring'):
                 return self.output(frappe_client.call(self.path[1:]))
             with lock:
-                key=self.headers.get('X-Batch','')
-                if self.path in ('/demo','/import','/fixed'):
-                    raw=payload if self.path=='/import' else samples['/fixed.xlsx' if self.path=='/fixed' else '/sample.xlsx']
+                key=(group,self.headers.get('X-Batch',''))
+                if self.path in ('/demo','/import','/fixed','/compare'):
+                    raw=payload if self.path=='/import' else samples[{'/fixed':'/fixed.xlsx','/compare':'/compare.xlsx','/demo':'/sample.xlsx'}[self.path]]
                     source=parse(raw)
                     data=calculate(source,70)
-                    data['origin']={'/demo':'虚构样例','/fixed':'修正样例','/import':'本地导入'}[self.path]
+                    data['origin']={'/demo':'虚构样例','/fixed':'修正样例','/compare':'分差样例','/import':'本地导入'}[self.path]
                     if key in sessions: del sessions[key]
-                    key=secrets.token_urlsafe(24)
+                    key=(group,secrets.token_urlsafe(24))
                     sessions[key]=(source,data)
                     if len(sessions)>12: sessions.popitem(last=False)
                 else:
                     if key not in sessions:
                         raise ValueError('本批次已失效，请重新导入')
                     source,data=sessions[key]
-                    if self.path=='/review':
+                    if self.path=='/resume':pass
+                    elif self.path=='/review':
                         review(data,json.loads(payload))
                     elif self.path=='/sync':
                         frappe_client.sync(data,json.loads(payload))
@@ -102,14 +127,14 @@ class App(BaseHTTPRequestHandler):
                         new=calculate(source,json.loads(payload))
                         new['origin']=data['origin']
                         del sessions[key]
-                        key=secrets.token_urlsafe(24)
+                        key=(group,secrets.token_urlsafe(24))
                         data=new
                         sessions[key]=(source,data)
                     elif self.path=='/export':
                         return self.output(export(data),XLSX,filename='review-'+data['month']+'.xlsx')
                     else:
                         return self.send_error(404)
-            return self.output(dict(batch=key,**data))
+            return self.output(dict(batch=key[1],**data))
         except frappe_client.Unavailable as e:
             return self.output({'message':str(e)},status=503)
         except ValueError as e:

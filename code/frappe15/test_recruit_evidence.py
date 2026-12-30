@@ -17,7 +17,7 @@ def main():
         page.on('pageerror',lambda e:errors.append(str(e)))
         def guard(route):
             req=route.request
-            if req.url.startswith(BASE) and (req.method=='GET' or req.url==BASE+'demo'):
+            if req.url.startswith(BASE) and (req.method=='GET' or req.url in (BASE+'demo',BASE+'view')):
                 return route.continue_()
             if req.url==BASE+'flow':
                 payload=req.post_data_json

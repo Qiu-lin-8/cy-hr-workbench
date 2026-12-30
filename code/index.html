@@ -2,14 +2,16 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HR工作台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/flow.css"><script src="/app.js" defer></script><link rel="stylesheet" href="/archive.css"><link rel="stylesheet" href="/efficiency.css"><link rel="stylesheet" href="/evidence.css">
-<script src="/efficiency.js" defer></script><script src="/evidence.js" defer></script><script src="/flow.js" defer></script><script src="/archive.js" defer></script></head>
+<script src="/efficiency.js" defer></script><script src="/evidence.js" defer></script><link rel="stylesheet" href="/growth.css"><link rel="stylesheet" href="/analytics.css"><link rel="stylesheet" href="/assist.css"><link rel="stylesheet" href="/desk.css">
+<script src="/analytics.js" defer></script><script src="/assist.js" defer></script><script src="/growth.js" defer></script>
+<script src="/archive.js" defer></script><script src="/desk.js" defer></script><script src="/flow.js" defer></script></head>
 <body>
 <header><div class="wrap top"><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#10685b"/><path d="M8 10h6v16H8zm14 0h6v16h-6z" fill="white"/><path d="M14 20l8-8v8l-8 8z" fill="#b6ed9a"/></svg>HR工作台</div>
-<nav><button id="dashboard" class="current">绩效看板</button><button id="hiring">招聘入职</button><button id="employees">员工档案</button><button id="reviews">绩效考核</button><button id="home">表格复核</button></nav>
-<button id="sources" class="local plain"><i></i>本机演示</button></div></header>
+<nav aria-label="主导航"><button id="desk" class="current">工作台</button><button id="dashboard">绩效看板</button><button id="hiring">招聘入职</button><button id="employees">员工档案</button><button id="reviews">绩效考核</button><button id="home">表格复核</button></nav>
+<div class="perspective"><button id="sources" class="local plain"><i></i>本机演示</button><label class="switcher">演示视角<select id="viewRole" aria-label="演示视角"><option value="hr">HR</option><option value="boss">管理层</option><option value="manager">主管</option><option value="employee">员工</option></select></label></div></div></header>
 <main class="wrap">
 <div id="live"></div>
-<div id="monthly" hidden>
+<div id="monthly" hidden inert>
 <div class="page-head"><div><div class="eyebrow" id="batch"></div><h1>销售月报复核</h1></div>
 <div class="actions"><button id="issues">核查清单</button><button id="rules">试算规则</button><button id="load">导入数据</button><button id="save" class="primary">导出复核表</button></div></div>
 <div class="metrics" id="metrics"></div>

@@ -110,7 +110,7 @@ def main():
             req = route.request
             if req.method == "GET" and req.url.startswith(BASE):
                 return route.continue_()
-            if req.method == "POST" and (req.url in {BASE + p for p in ("demo", "import", "review")}
+            if req.method == "POST" and (req.url in {BASE + p for p in ("demo", "import", "review", "view")}
                     or (req.url == BASE + "flow" and req.post_data_json == {"action": "read"})):
                 return route.continue_()
             errors.append("Blocked request: " + req.url)

@@ -59,7 +59,7 @@ with sync_playwright() as pw:
 
     def guard(route):
         req = route.request
-        if req.url.startswith(BASE) and (req.method == 'GET' or req.url == BASE + 'demo'
+        if req.url.startswith(BASE) and (req.method == 'GET' or req.url in (BASE + 'demo', BASE + 'view')
                 or (req.url == BASE + 'flow' and req.post_data_json == {'action': 'read'})
                 or (not READ_ONLY and req.url[len(BASE):] in ('review', 'weight', 'export', 'import'))):
             return route.continue_()

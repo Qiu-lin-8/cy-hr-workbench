@@ -30,6 +30,8 @@ function explainBatch(){
   const alias=r=>aliases.get(r.emp)||'无工号';
   const metrics=['销售目标','销售实绩','回款目标','实际回款'];
   const guidance={
+    '原表得分格式有误':'请核对 G 列原始分数，按 0 到 100 分填写，最多两位小数。未取得原表分数时留空。',
+    '试算分与原表得分不一致':'请核对同一考核月的结算依据、目标和实绩，检查权重、单项封顶与取整方式。差异核清前不能复核。',
     '编号未匹配人员':'核对当月花名册和业务员编号，确认归属后再补充映射。',
     '缺经营记录':'查当月经营表是否漏行或填错业务员编号。未查明前保留缺失。',
     '缺业务员编号':'从业务员名册核实编号，并确认与工号一一对应。',
@@ -48,6 +50,11 @@ function explainBatch(){
     return '对照原始报表补齐凭据。仅在确认实际为零时填 0。';
   }
   function evidence(r,problem){
+    if(problem==='原表得分格式有误'||problem==='试算分与原表得分不一致'){
+      const original='月度经营 G'+r.salesRows[0]+' 原值「'+r.referenceScore+'」';
+      if(r.scoreDelta==null)return original;
+      return original+' · 试算 '+r.score+' 分 · 差额（试算减原表）'+(Number(r.scoreDelta)>0?'+':'')+r.scoreDelta+' 分';
+    }
     const i=metrics.findIndex(name=>problem.includes(name));
     if(i>=0)return metrics[i]+'原值「'+(r.values[i]||'空白')+'」';
     if(problem==='经营记录重复')return '同一编号命中 '+r.salesRows.length+' 行，未合并金额';

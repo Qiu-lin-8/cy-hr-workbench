@@ -163,7 +163,7 @@ def main():
             if req.method == 'GET':
                 return route.continue_()
             if req.method == 'POST':
-                if ((path == 'demo' and not req.headers.get('x-batch'))
+                if ((path in ('demo','view') and not req.headers.get('x-batch'))
                     or (path == 'flow' and req.post_data_json == {'action': 'read'})
                     or (path == 'period-preview' and access.get('template')
                         and req.post_data_buffer == access['template'])

@@ -36,6 +36,7 @@ class WorkbenchAcceptance(unittest.TestCase):
             self.addCleanup(session.close)
             session.trust_env = False
         self.web.headers.update({'Origin': WORKBENCH, 'X-HR-Demo': '1'})
+        self.web.headers['X-View']=self.web.post(WORKBENCH+'/view',json=dict(role='hr',month='2026-12'),timeout=8).json()['token']
         health = self.web.get(WORKBENCH + '/health', timeout=8, allow_redirects=False)
         self.assertEqual(health.status_code, 200)
         self.assertEqual(health.json().get('app'), 'hr065')

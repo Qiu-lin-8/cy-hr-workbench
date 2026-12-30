@@ -65,7 +65,7 @@ def score(r,d,p,cycle):
     actual=Decimal(str(doc.final_score))
     require(abs(expected-actual)<=Decimal('0.0011'),'目标和考评回读分数不一致，本次更正已撤销')
     r.update(salesActual=sales,payActual=pay,source=source,score=format(actual.quantize(Decimal('0.01'),rounding=ROUND_HALF_UP),'f'),
-             stage='scored',note='',rates=[str(x) for x in pct],nativeScore=str(actual))
+             stage='scored',note='',reviewer='',reviewedAt='',rates=[str(x) for x in pct],nativeScore=str(actual))
 
 def owner_at(person,month):
     return next((x['owner'] for x in person['assignments'] if x['month']==month),person['owner'])
@@ -98,7 +98,7 @@ def act(d,p):
         require(r is None,'本月已有考评计划，不可重复创建')
         require(d.get('owner',p['owner'])==p['owner'],'考核人发生变化，请刷新重新核对')
         r=plan(d,p,key,month)
-        r.update(rule='销售 70% · 回款 30% · v1',code=p['code'],batch=frappe.generate_hash(length=12))
+        r.update(effective='2026-11-01',rule='销售 70% · 回款 30% · v1',code=p['code'],batch=frappe.generate_hash(length=12))
     else:
         require(r,'请先为该员工设置当月目标')
         require(r['owner']==p['owner'],'考核关系与原计划不一致，请先核实')
@@ -107,7 +107,7 @@ def act(d,p):
         require(cycle.status=='In Progress' and cycle.company==COMPANY and cycle.final_score_formula=='goal_score_percentage'
                 and cycle.calculate_final_score_based_on_formula and len(cycle.appraisees)==1
                 and cycle.appraisees[0].employee==emp.name,'考核周期、人员或方案已变更')
-        r['history'].append({k:r.get(k) for k in ('version','updated','score','stage','actor','salesActual','payActual','source','note')})
+        r['history'].append({k:r.get(k) for k in ('version','updated','score','stage','actor','salesActual','payActual','source','note','reviewer','reviewedAt','rule','effective','rates')})
         if d['action']=='score':
             score(r,d,p,cycle)
         elif d['action']=='review':
@@ -118,7 +118,7 @@ def act(d,p):
             for name,rate in zip(r['goals'],r['rates']):
                 goal=lock('Goal',name)
                 require(Decimal(str(goal.progress))==Decimal(rate) and goal.employee==emp.name,'目标已变更，请重新试算')
-            r.update(stage='reviewed',note=text(d,'note','复核意见',500))
+            r.update(stage='reviewed',reviewer=d['_reviewer'],reviewedAt=stamp(),note=text(d,'note','复核意见',500))
         r.update(version=r['version']+1,updated=stamp(),actor=frappe.session.user)
     put('review',key,r)
     return r

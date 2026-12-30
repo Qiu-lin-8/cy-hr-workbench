@@ -10,6 +10,7 @@ class Transfer(unittest.TestCase):
         self.addCleanup(self.http.close)
         self.http.trust_env = False
         self.http.headers.update({'X-HR-Demo':'1','Origin':BASE})
+        self.http.headers['X-View']=self.http.post(BASE+'/view',json=dict(role='hr',month='2026-12'),timeout=8).json()['token']
         self.assertEqual(self.http.get(BASE+'/health',timeout=6).json()['app'],'hr065')
 
     def api(self,action,denied=False,**data):

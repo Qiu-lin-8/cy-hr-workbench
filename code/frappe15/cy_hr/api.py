@@ -12,7 +12,7 @@ def snapshot():
     scope()
     from scenarios import CYCLE
     people=frappe.get_list('Employee',filters={'company':'中原演示商贸','status':'Active'},
-        fields=['name','employee_name','employee_number','designation','date_of_joining'],limit_page_length=0)
+        fields=['name','employee_name','employee_number','designation','department','date_of_joining'],limit_page_length=0)
     scores=frappe.get_list('Appraisal',filters={'appraisal_cycle':CYCLE,'docstatus':['!=',2]},
         fields=['name','employee','final_score','docstatus'],limit_page_length=50)
     goals=frappe.get_list('Goal',filters={'appraisal_cycle':CYCLE},
@@ -51,9 +51,11 @@ def sync(payload):
         values=dict(month=data['month'],score=result['score'],owner=result['owner'],code=row['code'],
                     peopleRow=row['peopleRow'],salesRow=row['salesRows'][0],values=row['values'],
                     rule='销售 70% · 回款 30% · v1')
+        if row.get('referenceScore') is not None:
+            values.update(referenceScore=row['referenceScore'],scoreDelta=row.get('scoreDelta'))
         last=log['versions'][-1] if log['versions'] else {}
-        if result['changed'] or any(last.get(k)!=v for k,v in values.items()):
-            log['versions'].append(dict(values,at=stamp(),actor=frappe.session.user,
+        if result['changed'] or last.get('referenceScore')!=row.get('referenceScore') or any(last.get(k)!=v for k,v in values.items()):
+            log['versions'].append(dict(values,effective='2026-11-01',at=stamp(),actor=frappe.session.user,
                       batch=frappe.generate_hash(length=12),version=len(log['versions'])+1))
             put('sheet',ref,log)
     except ValueError as e:

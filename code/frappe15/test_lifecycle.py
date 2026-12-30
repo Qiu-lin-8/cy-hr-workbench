@@ -33,6 +33,7 @@ class Lifecycle(unittest.TestCase):
             self.addCleanup(session.close)
             session.trust_env = False
         self.web.headers.update({'X-HR-Demo': '1', 'Origin': WEB})
+        self.web.headers['X-View']=self.web.post(WEB+'/view',json=dict(role='hr',month='2026-12'),timeout=8).json()['token']
         response = self.web.get(WEB + '/health', allow_redirects=False, timeout=10)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['app'], 'hr065')
