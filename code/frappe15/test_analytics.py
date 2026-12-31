@@ -166,6 +166,7 @@ def live_scopes(browser):
     try:
         months=['2026-11','2026-12']
         hr=snapshot('hr',months[0])
+        membership={p['employee']:p.get('eligibleMonths',{}) for p in hr['people']}
         def assigned(p, m):
             if p['joined'][:7]>m:
                 return ''
@@ -180,7 +181,11 @@ def live_scopes(browser):
                 visible={p['employee']:p['visibleMonths'] for p in snapshot_for_manager['people']}
                 assert visible==expected, ('分管范围或历史可见月不符',month,len(visible),len(expected))
                 assert not snapshot_for_manager['candidates']
+                assert set(snapshot_for_manager.get('rosterMonths',[]))=={
+                    m for emp in expected for m in expected[emp] if m in membership[emp]}
                 for p in snapshot_for_manager['people']:
+                    assert p.get('eligibleMonths',{})=={m:v for m,v in membership[p['employee']].items()
+                                                        if m in p['visibleMonths']}
                     if months[0] not in p['visibleMonths']:
                         assert not any(p.get(key) for key in ('legacyScores','legacyReview','legacyGoals','sheetHistory'))
                     for key in ('assignments','positions'):
@@ -195,6 +200,34 @@ def live_scopes(browser):
         api.close()
 
 
+def check_roster(page, data, month, people):
+    """Verify every denominator before switching to the original full-roster checks."""
+    expect(page.locator('#boardMonth')).to_have_value(month)
+    loaded=month in data.get('rosterMonths',[])
+    if loaded:
+        expect(page.locator('[data-roster="auto"]')).to_have_attribute('aria-pressed','true')
+    else:
+        expect(page.locator('#boardRoster')).to_have_count(0)
+    scores={r['employee']:r.get('score') for r in data['reviews'] if r['month']==month}
+    if month=='2026-11':
+        scores.update({k:p['legacyReview']['score'] for k,p in people.items() if p['legacy'] and p['legacyReview']})
+    scopes=[('auto',True),('outside',False)] if loaded else []
+    for scope,target in [*scopes,('all',None)]:
+        ids={k for k,p in people.items() if target is None or p['eligibleMonths'].get(month) is target}
+        if loaded:
+            button=page.locator(f'[data-roster="{scope}"]')
+            expect(button.locator('b')).to_have_text(str(len(ids)))
+            if scope!='auto':
+                button.click()
+        values=[Decimal(str(scores[k])) for k in ids if scores.get(k) not in ('',None)]
+        mean=str((sum(values)/len(values)).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)) if values else '—'
+        expect(page.locator('#boardCount')).to_have_text(str(len(values)))
+        expect(page.locator('#boardMean')).to_have_text(mean)
+        expect(page.locator('#boardMissing')).to_have_text(str(len(ids)-len(values)))
+        assert sorted(page.locator('.rankLine').evaluate_all('els=>els.map(e=>e.dataset.employee)'))==sorted(ids)
+    return len(values)
+
+
 def manager_board(page):
     """Compare rendered totals with the fresh response for each selected month."""
     page.select_option('#viewRole', 'manager')
@@ -207,18 +240,9 @@ def manager_board(page):
                 page.select_option('#boardMonth', month)
         data=call.value.json()
         people={p['employee']:p for p in data['people'] if month in p['visibleMonths']}
-        reviews={r['employee']:r for r in data['reviews'] if r['month']==month}
-        if month=='2026-11':
-            reviews.update({k:p['legacyReview'] for k,p in people.items() if p['legacy'] and p['legacyReview']})
-        scores=[Decimal(str(r['score'])) for k,r in reviews.items() if k in people and r.get('score') is not None]
-        mean=str((sum(scores)/len(scores)).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)) if scores else '—'
-        expect(page.locator('#boardMonth')).to_have_value(month)
-        expect(page.locator('#boardCount')).to_have_text(str(len(scores)))
-        expect(page.locator('#boardMean')).to_have_text(mean)
-        expect(page.locator('#boardMissing')).to_have_text(str(len(people)-len(scores)))
+        scored=check_roster(page,data,month,people)
         expect(page.locator('#boardPeriod')).to_have_count(0)
         ranked=page.locator('.rankLine').evaluate_all('els=>els.map(e=>e.dataset.employee)')
-        assert sorted(ranked)==sorted(people)
         for i,employee in enumerate(ranked):
             page.locator('.rankLine').nth(i).click()
             expect(page.locator('.analyticsPerson')).to_have_attribute('data-person-id',employee)
@@ -226,7 +250,7 @@ def manager_board(page):
             expect(page.locator('.trendRows .trendRow > span:first-child')).to_have_text(expected)
             page.click('#backBoard')
             expect(page.locator('#boardMonth')).to_have_value(month)
-        print('PASS manager dashboard',month,len(scores),'scored of',len(people),flush=True)
+        print('PASS manager dashboard',month,scored,'scored of',len(people),flush=True)
 
 
 def live(browser, width):
@@ -248,8 +272,11 @@ def live(browser, width):
         route.abort()
 
     page.route('**/*', guard)
-    page.goto(BASE+'#dashboard')
+    with page.expect_response(lambda r: r.url==BASE+'flow' and r.request.post_data_json.get('action')=='read') as call:
+        page.goto(BASE+'#dashboard')
     page.wait_for_selector('#boardDepartment')
+    data=call.value.json()
+    check_roster(page,data,'2026-11',{p['employee']:p for p in data['people'] if p['joined'][:7]<='2026-11'})
     assert_fit(page, 'actual dashboard')
     page.select_option('#boardMetric', 'sales')
     assert_fit(page, 'sort')

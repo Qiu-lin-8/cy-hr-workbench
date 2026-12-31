@@ -62,6 +62,7 @@ def present(state,view,result=None,only=None):
             continue
         months=[t for t in MONTHS if t>=p['joined'][:7] and can_see(p,view,t)]
         p['visibleMonths']=months
+        p['eligibleMonths']={k:v for k,v in p.get('eligibleMonths',{}).items() if k in months}
         if role!='hr':
             p['candidate']=''
             p['positions']=[subset(x,'month effective role department') for x in p['positions'] if x['month'] in months]
@@ -78,4 +79,7 @@ def present(state,view,result=None,only=None):
         require(len(people)<=1,'工号不唯一，无法显示个人资料')
     if role=='manager' and result:
         result=subset(result,'employee month stage version')
-    return dict(candidates=[],people=people,reviews=reviews,result=result)
+    output=dict(candidates=[],people=people,reviews=reviews,result=result)
+    if role!='employee':
+        output['rosterMonths']=sorted({k for p in people for k in p['eligibleMonths']})
+    return output

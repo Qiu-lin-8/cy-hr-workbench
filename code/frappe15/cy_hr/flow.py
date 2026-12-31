@@ -3,7 +3,7 @@ import frappe
 from workbench_actions import COMPANY, STAFF
 from .api import scope,snapshot
 from .records import entries,require,transaction
-from . import hire,performance,archive,career,release,access
+from . import hire,performance,archive,career,release,access,roster
 
 def state():
     candidates=hire.list_candidates()
@@ -27,7 +27,14 @@ def state():
     reviews=[r for r in entries('review') if r['employee'] in allowed]
     career.enrich(people)
     release.enrich(people,reviews)
-    return dict(candidates=candidates,people=people,reviews=reviews)
+    versions=roster.enrich(people)
+    return dict(candidates=candidates,people=people,reviews=reviews,rosterVersions=versions,rosterMonths=sorted(versions))
+
+def present(view,result=None):
+    current=access.present(state(),view,result)
+    if view['role']=='hr':
+        current['rosterHistory']=roster.history()
+    return current
 
 @frappe.whitelist(methods=['POST'])
 def run(payload):
@@ -39,13 +46,15 @@ def run(payload):
         view=data.get('_view')
         access.validate(view,action)
         if action=='read':
-            return access.present(state(),view)
+            return present(view)
         if action=='detail':
             current=state()
             person=access.member(current,view,data)
             return access.present(current,view,only=person['employee'])
         transaction()
         frappe.flags.mute_emails=True
+        if action in ('roster_preview','roster_confirm'):
+            return roster.handle(action,data,state()['people'])
         if action in ('period_preview','period_confirm'):
             result=archive.periods(data,state()['people'],action=='period_confirm')
             if action=='period_preview':return result
@@ -70,6 +79,6 @@ def run(payload):
                 result=performance.act(data,person)
             else:
                 raise ValueError('无法识别这项操作')
-        return access.present(state(),view,result)
+        return present(view,result)
     except ValueError as e:
         frappe.throw(str(e))

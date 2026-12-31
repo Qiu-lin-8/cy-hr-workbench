@@ -37,6 +37,8 @@ async function request(path,body='',message=''){
     }else{
       data=await result.json();
       activeBatch=data.batch;
+      if(['demo','import','fixed','compare'].includes(path))$('batchNotice').hidden=true;
+      rememberBatch(path!=='demo');
       if(['demo','import','fixed','compare'].includes(path)){filter='all';$('search').value='';selected=0}
       if(path==='weight'&&filter==='done')filter='all';
       render();
@@ -69,6 +71,10 @@ function render(){
     tr.onkeydown=e=>{if(e.key==='Enter')tr.click()};
   });
   $('foot').textContent='显示 '+rows.length+' / '+data.rows.length+' 条　·　'+data.people+' 人，'+data.sales+' 条经营记录。未匹配的编号单独列出。';
+  const pending=rows.filter(r=>type(r)==='todo');
+  $('batchReview').hidden=!pending.length;
+  $('batchReview').textContent='批量复核 · '+pending.length;
+  $('batchReview').onclick=()=>selectReviews(pending,rows.length);
   detail(data.rows[selected]);
 }
 function metric(r,i){
@@ -122,7 +128,7 @@ function dialog(title,html){
 function loadDialog(){
   dialog('导入月度数据','<p class="explain">使用一份 Excel，包含「人员映射」和「月度经营」两张表。每人每月一行，编号保留文本格式。可在月度经营 G 列附「原表得分」，系统会核对差异。仅限虚构或经授权脱敏的数据。</p>'+
     '<div class="evidence"><div class="row"><a href="/sample.xlsx" download="销售月考_虚构样例.xlsx">下载含异常样例</a><a href="/fixed.xlsx" download="销售月考_修正样例.xlsx">下载修正样例</a></div></div>'+
-    '<button id="pick" class="wide primary">选择本地 .xlsx 文件</button><p class="explain">每表最多 1,000 行，文件上限 2 MB。成功导入会重置权重和复核状态。刷新前请导出。</p>'+
+    '<button id="pick" class="wide primary">选择本地 .xlsx 文件</button><p class="explain">每表最多 1,000 行，文件上限 2 MB。成功导入会重置权重和复核状态。替换前可预览与当前工作簿的差异。</p>'+
     '<div class="hr"></div><h3>快速体验</h3><p class="explain">修正样例已补齐回款，并将误填的 S-360 更正为 S-306。两份数据均为虚构。</p>'+
     '<div class="actions"><button id="reset">恢复初始样例</button><button id="fixed">载入修正样例</button></div><div class="row push"><a href="/compare.xlsx" download="销售月考_分差样例.xlsx">下载分差样例</a><button id="compare">载入分差样例</button></div>');
   $('pick').onclick=()=>$('file').click();
@@ -151,9 +157,9 @@ $('file').onchange=e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   $('dialog').close();
   if(!f.name.toLowerCase().endsWith('.xlsx')||f.size>2097152)return toast('请选择不超过 2 MB 的 xlsx 文件');
-  request('import',f,'已导入。请检查匹配与试算结果。');
+  previewReplacement(f);
 };
-$('sources').onclick=()=>dialog('数据与接入','<h3>本地 Excel · '+esc(roleView.role==='hr'?data?.origin||'等待载入':'仅 HR 可处理')+'</h3><p class="explain">按业务员编号与工号关联。本批数据仅在本机服务内存中处理，重启服务后清空。</p>'+
+$('sources').onclick=()=>dialog('数据与接入','<h3>本地 Excel · '+esc(roleView.role==='hr'?data?.origin||'等待载入':'仅 HR 可处理')+'</h3><p class="explain">按业务员编号与工号关联。月报批次暂存在本机服务内存中，同一标签页刷新时可凭临时编号续办。批次被淘汰或重启服务后，需重新导入。已确认的应考名单和考评保存在本机人事后台。</p>'+
   '<h3>Frappe HR · '+(flowState?'本次已读取本机数据':'当前未读取')+'</h3><p class="explain">候选人、员工档案、考评和复核记录保存在本机。在月考表单中可带入已复核的月报，确认后保存。直接同步仅限原六人的 2026 年 11 月草稿。单机共用一个人事测试账号。演示视角可以自由切换，正式上线须接入企业身份和授权。</p><h3>钉钉、OA 与内部知识库 · 未接入</h3><p class="explain">可通过独立只读工具验证测试部门的人员标识。保留招聘申请号和培训凭据，由经办人在原工具核实。未开通免登、通讯录同步或审批权限。</p>'+
   '<h3>T+ · 未接入</h3><p class="explain">暂以标准表格导入。实际导出粒度、回款口径和接口授权待核实。</p><h3>复核 · 原工具分析与本地规则</h3><p class="explain">原工具分析可手工粘贴，模型生成未接入。表格复核状态仅在本批次内有效。同步后会保存目标和考评草稿，不触发正式审批。</p>');
 function confirmSync(r){

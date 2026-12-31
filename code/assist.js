@@ -6,41 +6,95 @@ const hrAssist=(()=>{
   const writable=c=>canHire()&&['applied','screened'].includes(c.stage);
   const saved=c=>Array.isArray(c.questions)?c.questions:[];
   const context=el=>flowState.candidates.find(c=>c.id===el.closest('[data-assist-id]')?.dataset.assistId);
-  const notes=c=>(c.aiNote||'').split(/[。！？；\r\n]+/u).map(s=>s.trim()).filter(Boolean);
+  // Keep punctuation inside citations, including a quoted full sentence.
+  function notes(c){
+    const text=c.aiNote||'',pairs={'“':'”','「':'」','『':'』','‘':'’','"':'"',"'":"'"};
+    const result=[];
+    let start=0,refs=[];
+    for(let i=0;i<=text.length;i++){
+      const ch=text[i];
+      if(i===text.length||/[。！？；\r\n]/u.test(ch)){
+        const line=text.slice(start,i).trim();
+        if(line)result.push({line,refs});
+        start=i+1;refs=[];continue;
+      }
+      if(ch==="'"&&/[a-z]/i.test(text[i-1]||'')&&/[a-z]/i.test(text[i+1]||''))continue;
+      if(pairs[ch]){
+        const end=text.indexOf(pairs[ch],i+1);
+        if(end!==-1){
+          const value=text.slice(i+1,end).trim();
+          refs.push({value,valid:!!value});
+          i=end;continue;
+        }
+      }
+      if(pairs[ch]||'”」』’'.includes(ch))refs.push({value:ch,valid:false});
+    }
+    return result;
+  }
   const button=(kind,title,extra='')=>'<button type="button" data-assist="'+kind+'" '+extra+'>'+esc(title)+'</button>';
   const shell=(c,html)=>'<section class="asReview" data-assist-id="'+esc(c.id)+'">'+html+'</section>';
 
-  function locate(c,judgment){
-    const resume=c.resume||'';
-    const refs=[...judgment.matchAll(/[“「『"‘]([^”」』"’]+)[”」』"’]/gu)].map(a=>a[1].trim()).filter(Boolean);
-    const match=refs.find(v=>resume.includes(v));
-    if(refs.length)return {quote:match||'',label:match?'找到所引文字':'引文与简历不一致'};
-    if(resume.includes(judgment))return {quote:judgment,label:'找到相同原文'};
-    const manual=saved(c).find(q=>q.judgment===judgment&&q.evidence)?.evidence;
-    if(manual&&resume.includes(manual))return {quote:manual,label:'清单引用'};
-    if(notes(c).length===1&&c.evidence&&resume.includes(c.evidence))return {quote:c.evidence,label:'初筛引用'};
-    // Only a continuous shared phrase is highlighted. Do not equate it with quoted evidence.
+  function fragment(resume,judgment){
     for(let size=Math.min(24,judgment.length);size>=4;size--){
       for(let i=0;i<=judgment.length-size;i++){
         const value=judgment.slice(i,i+size);
-        if(/^[\p{L}\p{N}]+$/u.test(value)&&resume.includes(value))return {quote:value,label:'相同片段，需核实'};
+        if(/^[\p{L}\p{N}]+$/u.test(value)&&resume.includes(value))return value;
       }
     }
-    return {quote:'',label:'未找到直接引文'};
+    return '';
+  }
+  function locate(c,{line,refs}){
+    const resume=c.resume||'';
+    if(refs.length){
+      const hits=refs.map(({value,valid})=>{
+        if(!valid)return {value,phrase:'',state:'invalid',label:'引号不完整或内容为空'};
+        if(resume.includes(value))return {value,phrase:value,state:'exact',label:'原文一致'};
+        const phrase=fragment(resume,value);
+        return {value,phrase,state:phrase?'partial':'missing',label:phrase?'部分匹配，仅找到「'+phrase+'」':'未找到原文'};
+      });
+      const count=hits.filter(h=>h.state==='exact').length;
+      const label=hits.length===1?(count?'找到所引文字':'引文与简历不一致'):
+        '逐条核对 · '+count+' / '+hits.length+' 条完整匹配';
+      // The backend accepts one contiguous excerpt, so never join or silently pick one of several.
+      return {label,hits,quote:hits.length===1&&count===1?hits[0].value:'',unverified:count!==hits.length};
+    }
+    if(resume.includes(line))return {quote:line,label:'找到相同原文'};
+    const manual=saved(c).find(q=>q.judgment===line&&q.evidence)?.evidence;
+    if(manual&&resume.includes(manual))return {quote:manual,label:'清单引用'};
+    if(notes(c).length===1&&c.evidence&&resume.includes(c.evidence))return {quote:c.evidence,label:'初筛引用'};
+    const phrase=fragment(resume,line);
+    return {quote:'',unverified:true,label:phrase?'相同片段，需核实':'未找到直接引文',hits:[{phrase,state:'partial'}]};
+  }
+  function highlight(resume,hits){
+    const spans=hits.flatMap(({phrase,state},i)=>{
+      if(!phrase)return [];
+      const start=resume.indexOf(phrase);
+      return [{start,end:start+phrase.length,state,index:i+1}];
+    });
+    // Boundaries keep overlapping references from duplicating or dropping resume text.
+    const edges=[...new Set([0,...spans.flatMap(s=>[s.start,s.end]),resume.length])].sort((a,b)=>a-b);
+    return edges.slice(1).map((end,i)=>{
+      const start=edges[i],text=esc(resume.slice(start,end));
+      const active=spans.filter(s=>s.start<=start&&s.end>=end);
+      if(!active.length)return text;
+      const state=active.some(s=>s.state==='exact')?'exact':'partial';
+      return '<mark data-match="'+state+'" title="对应第 '+active.map(s=>s.index).join('、')+' 项">'+text+'</mark>';
+    }).join('');
   }
   function focusClaim(c,index){
-    const claim=notes(c)[index]||'';
+    const claim=notes(c)[index];
     const resume=c.resume||'';
-    const {quote,label}=claim?locate(c,claim):{quote:'',label:''};
-    const start=quote?resume.indexOf(quote):-1;
-    const highlight=start<0?esc(resume):esc(resume.slice(0,start))+'<mark>'+esc(quote)+'</mark>'+esc(resume.slice(start+quote.length));
+    const {quote,label,hits}=claim?locate(c,claim):{};
+    const text=highlight(resume,hits||(quote?[{phrase:quote,state:'exact'}]:[]));
+    const checks=claim?.refs.length?'<ol class="asRefs">'+hits.map(hit=>
+      '<li data-ref-state="'+hit.state+'">「'+esc(hit.value)+'」<strong>'+esc(hit.label)+'</strong></li>').join('')+'</ol>':'';
     return '<div class="asSource"><b>简历摘要</b>'+(claim?'<small>'+esc(label)+'</small>':'')+
-      '<p>'+(highlight||'暂无简历原文')+'</p></div>';
+      '<p>'+(text||'暂无简历原文')+'</p>'+checks+'</div>';
   }
   function candidate(c){
     if(!canHire())return '';
     const list=notes(c), questions=saved(c);
-    const claims=list.map((line,i)=>button('claim',line,'data-idx="'+i+'" aria-pressed="'+(i===0)+'"')).join('');
+    const claims=list.map(({line},i)=>button('claim',line,'data-idx="'+i+'" aria-pressed="'+(i===0)+'"')).join('');
     return shell(c,'<div class="asHeading"><b>原工具分析 · 人工录入</b><small>本地规则 · 模型未接入</small></div>'+
       (list.length?'<p class="asHint">选择一条判断，核对简历中的相同文字。匹配仅供定位，结论请人工核实。</p>'+
         '<div class="asClaims">'+claims+'</div>':'<p class="asHint">未录入外部分析，可直接按简历准备面试。</p>')+
@@ -57,6 +111,7 @@ const hrAssist=(()=>{
   function questionRow(q){
     return '<div class="asQuestion"><div class="asHeading"><b>面试问题</b>'+button('remove','移除')+'</div>'+
       (q.judgment?'<small class="asJudgment">'+esc(q.judgment)+'</small>':'')+
+      (q.hint?'<p class="asWarn">'+esc(q.hint)+'</p>':'')+
       '<label>要核实的事项<textarea class="asPrompt" maxlength="180" required rows="2">'+esc(q.question)+'</textarea></label>'+
       '<label>简历引文（选填，须与原文一致）<textarea class="asQuote" rows="2" maxlength="300">'+esc(q.evidence)+'</textarea></label></div>';
   }
@@ -123,15 +178,21 @@ const hrAssist=(()=>{
       root.querySelector('[data-assist="add"]').focus();
     }else if(action==='add')addQuestion(root,{question:'',evidence:''});
     else if(action==='fromClaim'||action==='questions'){
-      const claim=notes(c)[Number(root.querySelector('[aria-pressed="true"]')?.dataset.idx)];
+      const selected=notes(c)[Number(root.querySelector('[aria-pressed="true"]')?.dataset.idx)];
+      const claim=selected?.line;
       const q={question:'',evidence:''};
       if(action==='fromClaim'&&claim){
         if(saved(c).some(x=>x.judgment===claim)){toast('该判断已在清单中，可点「管理问题」修改');return}
         if(saved(c).length>=6){toast('请先整理现有 6 个问题');return}
         q.judgment=claim;
-        const match=locate(c,claim);
-        if(match.quote.length<=300&&!match.label.includes('需核实'))q.evidence=match.quote;
-        q.question='请结合具体经历说明「'+claim.slice(0,130)+'」涉及的个人职责和实际结果。';
+        const match=locate(c,selected);
+        if(match.unverified){
+          q.hint='原分析仍有内容待核实。请自行填写问题，按简历原文摘录依据，无法核实可留空。';
+        }else{
+          if(match.quote.length<=300)q.evidence=match.quote;
+          if(!q.evidence)q.hint='请从简历中人工选择一段连续原文，最多 300 字。';
+          q.question='请结合具体经历说明「'+claim.slice(0,130)+'」涉及的个人职责和实际结果。';
+        }
       }
       edit('questions',c);
       const section=$('flowForm')?.querySelector('.asReview');

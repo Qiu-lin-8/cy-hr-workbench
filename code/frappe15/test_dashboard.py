@@ -32,9 +32,11 @@ def round2(score):
     return Decimal(str(score)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
-def expected(data, month, owner):
+def expected(data, month, owner, scope='all'):
     roster = {}
     for e in data['people']:
+        if scope!='all' and e.get('eligibleMonths',{}).get(month) is not (scope=='auto'):
+            continue
         assigned = next((a['owner'] for a in e.get('assignments', []) if a['month']==month), e['owner'])
         if (not owner or assigned == owner) and e['joined'][:7] <= month:
             roster[e['employee']] = e
@@ -65,10 +67,30 @@ def expected(data, month, owner):
 
 def board(page, data, month, owner='', *, choose=True):
     if choose:
-        page.select_option('#boardMonth', month)
+        if page.locator('#boardMonth').input_value()!=month:
+            page.select_option('#boardMonth', month)
         page.select_option('#boardOwner', owner)
     expect(page.locator('#boardMonth')).to_have_value(month)
     expect(page.locator('#boardOwner')).to_have_value(owner)
+    if month in data.get('rosterMonths',[]):
+        if choose and not owner:
+            expect(page.locator('[data-roster="auto"]')).to_have_attribute('aria-pressed','true')
+        if not choose:
+            expect(page.locator('[data-roster="all"]')).to_have_attribute('aria-pressed','true')
+        for scope in ('auto','outside','all'):
+            sample, average, ids = expected(data,month,owner,scope)
+            button=page.locator(f'[data-roster="{scope}"]')
+            expect(button.locator('b')).to_have_text(str(len(ids)))
+            if choose:
+                button.click()
+                expect(button).to_have_attribute('aria-pressed','true')
+                expect(page.locator('#boardCount')).to_have_text(str(len(sample)))
+                expect(page.locator('#boardMissing')).to_have_text(str(len(ids)-len(sample)))
+                expect(page.locator('#boardMean')).to_have_text(str(average) if average is not None else '—')
+                visible=page.locator('.rankLine').evaluate_all('els=>els.map(e=>e.dataset.number)')
+                assert sorted(visible)==sorted(ids), (month,owner,scope)
+    else:
+        expect(page.locator('#boardRoster')).to_have_count(0)
     scores, mean, eligible = expected(data, month, owner)
     expect(page.locator('#boardMissing')).to_have_text(str(len(eligible)-len(scores)))
     expect(page.locator('#boardCount')).to_have_text(str(len(scores)))

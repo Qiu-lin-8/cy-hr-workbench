@@ -59,6 +59,15 @@ def main():
         expect(page.locator('#archive')).to_contain_text(QUOTE)
         page.evaluate('Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))')
         page.screenshot(path=P/'tmp'/'recruit-evidence.png',full_page=True)
+        page.click('#sameRequest')
+        expect(page.locator('#flowSearch')).to_have_value(SOURCE)
+        expected=page.evaluate("ref=>flowState.candidates.filter(c=>c.requestRef===ref).length",SOURCE)
+        expect(page.locator('#peopleList .personLine')).to_have_count(expected)
+        page.click('#reuseRequest')
+        expect(page.locator('[name=requestRef]')).to_have_value(SOURCE)
+        for field in ('name','email','source','resume','aiNote'):
+            expect(page.locator(f'#flowForm [name="{field}"]')).to_have_value('')
+        page.click('#cancelEdit')
         assert not errors, errors
         browser.close()
         print('PASS 申请编号、原分析、初筛证据及人工意见按同一候选人回读')

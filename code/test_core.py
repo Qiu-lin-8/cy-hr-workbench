@@ -1,5 +1,5 @@
 import unittest
-from core import example,parse,calculate,review,export,load_workbook,saved,BytesIO
+from core import example,parse,calculate,review,review_many,export,load_workbook,saved,BytesIO
 from ding_probe import probe,TOKEN,MEMBERS
 
 class Rules(unittest.TestCase):
@@ -23,6 +23,18 @@ class Rules(unittest.TestCase):
         for i in (3,5,6):
             self.assertIsNone(d['rows'][i]['score'])
             with self.assertRaises(ValueError):review(d,i)
+
+    def test_batch_review_is_atomic(self):
+        d=calculate(parse(example()),70)
+        for keys in ([0,3],[1,1],[],[1,True],[1,-1],[1,100],{},None):
+            with self.assertRaises(ValueError):review_many(d,keys)
+            self.assertFalse(any(r['reviewed'] for r in d['rows']))
+        review_many(d,[0,2])
+        self.assertEqual([r['emp'] for r in d['rows'] if r['reviewed']],['0012','0021'])
+        with self.assertRaises(ValueError):review_many(d,[1,2])
+        self.assertFalse(d['rows'][1]['reviewed'])
+        fresh=calculate(parse(example()),69)
+        self.assertFalse(any(r['reviewed'] for r in fresh['rows']))
 
     def test_capped(self):
         d=calculate(parse(self.raw),70)

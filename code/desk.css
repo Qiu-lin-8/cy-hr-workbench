@@ -89,6 +89,7 @@ header nav{gap:clamp(12px,1.7vw,30px)}
 .progressBox .stageStrip button{overflow:hidden}
 .progressBox .stageChoices button:hover,.progressBox .stageChoices button[aria-pressed=true]{background:#ffffff1c}
 .progressBox .stageChoices :nth-child(6) i{background:#98edae}
+.progressBox .stageChoices :nth-child(7) i{background:#e47b59}
 .progressBox .stageStrip rect[fill="#096350"]{fill:#98edae}
 .progressBox .stageChoices :nth-child(1) i{background:#b4d5dc}
 .progressBox .stageStrip rect[fill="#8aabb7"]{fill:#b4d5dc}
@@ -108,3 +109,6 @@ header nav{gap:clamp(12px,1.7vw,30px)}
 .selfGrid .deskBox>.staff small{display:block}
 .selfGrid .deskBox .score{border-radius:12px;background:#eaf7f2;padding:18px}
 [aria-pressed=true].sampleTotal span{text-decoration:underline;text-underline-offset:4px}
+
+.requestActions{display:flex;gap:6px 16px;flex-wrap:wrap;margin:4px 0 16px}
+.requestActions .link{font-size:13px}

@@ -20,6 +20,11 @@
 .asReview .asSource small { margin-left:9px; color:#83531d }
 .asReview .asSource p { margin-top:5px; color:#253e44; white-space:pre-wrap; line-height:1.9 }
 .asReview mark { background:#ffe5a7; color:#543805; border-radius:3px; padding-block:2px }
+.asReview mark[data-match="partial"] { background:#fff5ef; color:#873c14; text-decoration:underline dotted; text-underline-offset:3px }
+.asReview .asRefs { padding:9px 0 0 20px; margin:10px 0 0; border-top:1px solid #e1eae7; color:#304e4a; font-size:12px }
+.asReview .asRefs li+li { margin-top:6px }
+.asReview .asRefs strong { display:inline-block; max-width:100%; margin-left:3px; color:#984618; font-weight:600 }
+.asReview .asRefs [data-ref-state="exact"] strong { color:#076452 }
 .asReview .asQuestions { margin:7px 0 0; padding-left:19px }
 .asReview .asQuestions li+li { margin-top:9px }
 .asReview .asQuestions p, .asReview .asQuestions small { display:block; margin-top:3px; white-space:pre-wrap }

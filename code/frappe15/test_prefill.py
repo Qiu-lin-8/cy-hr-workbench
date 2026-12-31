@@ -64,6 +64,7 @@ def check(page, case, review=True, **kwargs):
     page.click("#load")
     with page.expect_response(BASE + "import") as captured:
         page.set_input_files("#file", workbook(case, **kwargs))
+        page.click('#replaceConfirm')
     assert captured.value.ok, case
     old_row.wait_for_element_state("hidden")
     expect(page.locator("#detail")).to_contain_text(kwargs.get("code", "S-408"))
@@ -110,7 +111,7 @@ def main():
             req = route.request
             if req.method == "GET" and req.url.startswith(BASE):
                 return route.continue_()
-            if req.method == "POST" and (req.url in {BASE + p for p in ("demo", "import", "review", "view")}
+            if req.method == "POST" and (req.url in {BASE + p for p in ("demo", "import-preview", "import", "review", "view")}
                     or (req.url == BASE + "flow" and req.post_data_json == {"action": "read"})):
                 return route.continue_()
             errors.append("Blocked request: " + req.url)

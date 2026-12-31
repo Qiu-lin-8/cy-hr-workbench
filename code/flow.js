@@ -84,7 +84,10 @@ function listView(){
   const matches=(x,k)=>k==='all'||(k==='active'&&['applied','screened','interviewed'].includes(mode(x)))||(k==='join'&&!x.legacy)||(k==='legacy'&&x.legacy)||k===mode(x);
   $('liveFilters').innerHTML=tabs.map(([k,t])=>'<button class="'+(k===tab?'on':'')+'" data-stage="'+k+'">'+t+'<b>'+rows.filter(x=>matches(x,k)).length+'</b></button>').join('');
   $('liveFilters').querySelectorAll('button').forEach(el=>el.onclick=()=>{tab=el.dataset.stage;listView()});
-  const visible=rows.filter(x=>matches(x,tab)&&[x.name,x.email,x.number,x.code,x.requestRef,hire?'':ownerAt(x,period(x))].some(t=>t?.toLowerCase().includes(query.trim().toLowerCase())));
+  const term=query.trim().toLowerCase();
+  const exactRef=hire&&term&&rows.some(x=>x.requestRef===query.trim());
+  const visible=rows.filter(x=>matches(x,tab)&&(exactRef?x.requestRef===query.trim():
+    [x.name,x.email,x.number,x.code,x.requestRef,hire?'':ownerAt(x,period(x))].some(t=>t?.toLowerCase().includes(term))));
   let current=visible.find(x=>getId(x)===chosen[viewId])||visible[0];
   const area=$('peopleList');
   area.innerHTML=visible.map(x=>{
@@ -114,12 +117,19 @@ function candidate(c){
      (idx<0?textBox('终止原因',c.reason):'<div class="milestones">'+bar+'</div>')+
      (next?'<div class="stepAction">'+dismiss+btn('advance',next==='employee'?'查看员工档案':({screen:'填写初筛意见',interview:'记录面试',offer:'确认录用',onboard:'办理入职'})[next],'primary')+'</div>':'')+
      kv([['应聘来源',c.source],['联系邮箱',c.email],['招聘岗位',c.opening],['录用单',c.offer],...(c.number?[['员工工号',c.number],['入职日期',c.joined]]:[])])+
-     textBox('原招聘申请编号',c.requestRef)+candidateAssist(c)+
+     textBox('原招聘申请编号',c.requestRef)+(c.requestRef?'<div class="requestActions">'+
+       btn('sameRequest','查看同一申请 · '+flowState.candidates.filter(x=>x.requestRef===c.requestRef).length+' 人','link')+
+       btn('reuseRequest','沿用申请号登记下一人','link')+'</div>':'')+candidateAssist(c)+
      textBox('初筛引用的简历原文',c.evidence)+textBox('初筛意见',c.screen)+textBox('面试记录 · '+c.interviewer,c.interview)+
      (c.stage==='offered'?'<p class="explain">已接受录用。入职时将带入姓名、邮箱、岗位及录用记录。</p>':'')+
      (c.events.length?'<details><summary>办理记录 · '+c.events.length+' 步</summary>'+c.events.map(ev=>pair(actions[ev.action],ev.at)).join('')+'</details>':'')+'</div>';
   bind('advance',()=>next==='employee'?openHR('employees',c.employee,true):edit(next,c));
   bind('reject',()=>edit('reject',c));
+  bind('sameRequest',()=>{
+    query=c.requestRef;tab='all';$('flowSearch').value=query;listView();
+    $('flowSearch').focus();
+  });
+  bind('reuseRequest',()=>edit('apply',{requestRef:c.requestRef}));
 }
 function profile(p,emp){
   const m=period(p),r=currentReview(p),s=archiveStage(p),res=scoreOf(p);
@@ -131,6 +141,9 @@ function profile(p,emp){
   const source=flowState.candidates.find(c=>c.id===p.candidate);
   const profileInfo=kv([['工号',p.number],['入职日期',p.joined],['业务员编号',p.code],['指定考核人',ownerAt(p,m)],['部门',departmentAt(p,m)||'待核实'],['档案编号',p.employee],...(hr?[['资料来源',source?source.source:'原有花名册']]:[])]);
   let card='<div class="row"><h3>月度绩效</h3>'+select+'</div>';
+  if(typeof p.eligibleMonths?.[m]==='boolean'){
+    card+='<p class="explain">'+(p.eligibleMonths[m]?'已列入当月应考名单。':'本月名单外，已有记录保留，不计入应考进度。')+'</p>';
+  }
   if(res!=null)card+='<div class="score big"><strong>'+esc(res)+'</strong><small> / 100 分</small></div>';
   if(!r)card+='<p class="explain">待确认当月目标。缺少实绩时不计分。</p>';
   if(!emp){
@@ -266,6 +279,7 @@ function edit(action,item={},record){
     btn('cancelEdit','取消')+'<button class="primary" type="submit">'+submit+'</button></div></form>');
   const form=$('flowForm'),modal=$('dialog');
   const fill=values=>{for(const [key,value] of Object.entries(values))form.elements.namedItem(key).value=value};
+  if(action==='apply'&&item.requestRef)fill({requestRef:item.requestRef});
   if(correcting)fill({salesActual:record.salesActual,payActual:record.payActual,source:record.source});
   bind('fromSheet',()=>{
     fill(sheet.values);

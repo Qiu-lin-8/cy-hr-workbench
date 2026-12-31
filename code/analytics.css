@@ -4,11 +4,37 @@
 }
 .analyticsBoard .boardStats .statBox:is(:hover,[aria-pressed=true]),
 .analyticsBoard .bench:is(:hover,[aria-pressed=true]) { border-color:#98bfb4; background:#f6fbf9 }
-.analyticsBoard .analyticsStages {
-  display:flex; flex-wrap:wrap; align-items:center; margin:-2px 0 14px; gap:7px;
+.analyticsBoard .rosterBar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 var(--chart-gap) }
+.analyticsBoard .rosterBar button { font-size:13px; padding:7px 12px; color:#475f69 }
+.analyticsBoard .rosterBar button[aria-pressed=true] { background:var(--green); color:white; border-color:var(--green) }
+.analyticsBoard .rosterBar small { margin-left:6px; font-size:12px }
+.analyticsBoard .ownerProgress {
+  --stages:6; margin-bottom:var(--chart-gap); padding:16px var(--chart-pad) 12px; font-size:13px
 }
+.analyticsBoard .ownerProgress.withMissing { --stages:7 }
+.analyticsBoard .ownerProgress .chartHead { margin-bottom:12px }
+.analyticsBoard .ownerProgress .link { font-size:13px }
+.analyticsBoard :is(.analyticsStages,.ownerRow) {
+  display:grid; align-items:center; grid-template-columns:minmax(132px,1.35fr) repeat(var(--stages),minmax(0,1fr)); gap:6px
+}
+.analyticsBoard .analyticsStages>span { padding:0 8px; color:var(--muted); font-size:12px }
+.analyticsBoard .ownerRows { max-height:262px; overflow-y:auto; scrollbar-width:thin }
+.analyticsBoard .ownerRow { margin-top:5px }
+.analyticsBoard .ownerRow button { min-width:0; font-size:13px; padding:7px 8px; border-radius:7px; border-color:transparent }
+.analyticsBoard .ownerName { justify-content:space-between; text-align:left; gap:7px }
+.analyticsBoard .ownerName b { overflow-wrap:anywhere; font-weight:600 }
+.analyticsBoard .ownerName small { white-space:nowrap }
+.analyticsBoard .ownerZero { font-size:12px; color:#80919b; text-align:center }
+.analyticsBoard .ownerCell { color:#29546e; background:#edf4f9 }
+.analyticsBoard .ownerCell.peak { color:#8a4a13; background:#fff1dc }
+.analyticsBoard .ownerCell.peak::before { content:''; width:6px; height:6px; transform:rotate(45deg); background:currentColor }
+.analyticsBoard .ownerCell[data-step=published] { color:#066553; background:#e2f5ed }
+.analyticsBoard .ownerCell span { display:none }
+.analyticsBoard .ownerRow button:is(:hover,[aria-pressed=true]) { box-shadow:inset 0 0 0 1px currentColor }
+.analyticsBoard .ownerRow button:focus-visible { outline-offset:-2px }
 .analyticsStages button {
-  padding:7px 12px; background:transparent; font-size:13px; color:#50616c; border-color:#dce5e9
+  padding:7px 3px; background:#f6f8fa; font-size:13px; color:#50616c; border-color:transparent;
+  gap:5px; min-width:0; align-self:stretch
 }
 .analyticsStages b { font-weight:650; color:var(--ink) }
 .analyticsStages [aria-pressed=true], .analyticsStages button:hover { background:#e1f2ed; color:#0d6c5e; border-color:#b7ddd1 }
@@ -91,8 +117,16 @@
   #live .analyticsBoard .page-head { flex-direction:column; align-items:stretch; gap:13px }
   #live .analyticsBoard .page-head .actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:9px }
   #live .analyticsBoard .page-head .actions select { max-width:none; min-width:0 }
-  .analyticsBoard .analyticsStages { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+  .analyticsBoard .analyticsStages { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+  .analyticsBoard .analyticsStages>span,.analyticsBoard .ownerZero { display:none }
   .analyticsStages button { padding:7px; font-size:12px; justify-content:space-between }
+  .analyticsBoard .ownerRows { max-height:320px; margin-top:8px }
+  .analyticsBoard .ownerRow { display:flex; flex-wrap:wrap; gap:5px; border-top:1px solid var(--line); padding:6px 0 }
+  .analyticsBoard .ownerRow button { font-size:12px; gap:5px }
+  .analyticsBoard .ownerName { width:100%; border-radius:0 }
+  .analyticsBoard .ownerCell span { display:inline }
+  .analyticsBoard .rosterBar small { margin-left:0 }
+  .analyticsBoard .rosterBar button { padding:7px 9px; font-size:12px; gap:4px }
 }
 @media(max-width:520px){
   #live .analyticsBoard .page-head .actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px }
@@ -108,4 +142,5 @@
 @media(max-width:355px) {
   .analyticsBoard .analyticsStages { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .analyticsBoard .rankLegend { gap:4px }
+  .analyticsBoard .rosterBar button { padding:7px 6px }
 }

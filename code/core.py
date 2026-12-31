@@ -227,13 +227,28 @@ def calculate(source,weight):
                         issues=issues,score=score,referenceScore=reference,scoreDelta=delta,reviewed=False))
     return dict(month=month,weight=weight,rows=rows,people=len(people),sales=len(sales))
 
-def review(data,key):
+def reviewable(data,key):
     if type(key)!=int or not 0<=key<len(data['rows']):
         raise ValueError('请选择有效记录')
     row=data['rows'][key]
     if row['issues'] or row['score'] is None:
         raise ValueError('有待查项，不能复核')
-    row['reviewed']=True
+    return row
+
+def review(data,key):
+    reviewable(data,key)['reviewed']=True
+
+def review_many(data,keys,blocked=()):
+    if not isinstance(keys,list) or not 1<=len(keys)<=len(data['rows']):
+        raise ValueError('请选择本批待复核记录')
+    # Check every row before writing anything. A stale selection must not partly succeed.
+    selected=[reviewable(data,k) for k in keys]
+    if any(k in blocked for k in keys):
+        raise ValueError('包含名单外人员或档案不符的记录，请重新核对')
+    if len(set(keys))!=len(keys) or any(row['reviewed'] for row in selected):
+        raise ValueError('包含重复或已复核记录，请重新选择')
+    for row in selected:
+        row['reviewed']=True
 
 def export(data):
     b=Workbook()

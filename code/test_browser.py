@@ -24,6 +24,7 @@ def exercise_batch(page):
     assert page.locator('tr[data-key]').count() == 3 and page.locator('#confirm').count() == 0
     page.click('#fix')
     page.set_input_files('#file', {'name':'corrected.xlsx','mimeType':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','buffer':example(True)})
+    page.click('#replaceConfirm')
     page.wait_for_selector('#confirm')
     assert page.locator('tr[data-key]').count() == 6
     assert page.inner_text('.tile[data-filter="flag"] b') == '0'
@@ -61,7 +62,7 @@ with sync_playwright() as pw:
         req = route.request
         if req.url.startswith(BASE) and (req.method == 'GET' or req.url in (BASE + 'demo', BASE + 'view')
                 or (req.url == BASE + 'flow' and req.post_data_json == {'action': 'read'})
-                or (not READ_ONLY and req.url[len(BASE):] in ('review', 'weight', 'export', 'import'))):
+                or (not READ_ONLY and req.url[len(BASE):] in ('review', 'weight', 'export', 'import-preview', 'import'))):
             return route.continue_()
         errors.append('Forbidden test request: ' + req.url)
         return route.abort()

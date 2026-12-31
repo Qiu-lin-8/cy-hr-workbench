@@ -1,0 +1,27 @@
+#dialog:has(#rosterPanel){width:min(540px,94vw);max-height:90dvh;overflow-y:auto}
+#rosterPanel p{color:var(--muted);margin:8px 0 14px}
+#rosterCurrent{padding:14px;background:var(--pale);border-radius:12px;color:var(--green)}
+#rosterCurrent p{margin-bottom:0}
+#rosterPanel .rsWhen{display:block;margin-top:2px}
+#rosterPanel .rsConflict{color:var(--warn);font-weight:600}
+#rosterHistory{margin-top:12px}
+#rosterHistory>summary{cursor:pointer;font-weight:600}
+#rosterHistory .rsGroup summary{font-size:13px;overflow-wrap:anywhere}
+#rosterPanel .rsGroup{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink)}
+#rosterPanel .rsGroup summary{padding:10px 12px;cursor:pointer;font-weight:600}
+#rosterPanel .rsGroup ul{margin:0;padding:0;list-style:none;max-height:26dvh;overflow-y:auto}
+#rosterPanel .rsGroup li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+#rosterPanel .rsGroup li span:last-child{text-align:right}
+#rosterPanel .rsGroup small{display:block}
+#rosterPanel .rsGroup em{margin-left:6px;color:var(--warn);font-style:normal}
+#rosterPanel .rsActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#rosterPanel .rsActions button{flex:1 auto}
+#rosterPanel button:disabled{cursor:wait;opacity:.65}
+#rosterPanel :is(button,summary):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#rosterPanel #rosterError{color:var(--warn);overflow-wrap:anywhere}
+#rosterError:empty{display:none}
+#rosterPreview h3{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:510px){
+  #dialog:has(#rosterPanel){padding:16px}
+  #rosterPanel .rsActions button{padding:10px 8px;font-size:13px}
+}

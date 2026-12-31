@@ -1,9 +1,9 @@
 """仅绑定回环地址。显式确认后可写入专属演示站点考评草稿。"""
-import frappe_client, period_import
+import frappe_client, period_import, roster
 import json, sys, secrets, webbrowser, threading
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from collections import OrderedDict
-from core import ROOT,parse,example,comparison_example,calculate,review,export,LIMIT
+from core import ROOT,parse,example,comparison_example,calculate,review,review_many,export,LIMIT
 
 HERE=ROOT/'code'
 HOST='127.0.0.1:18965'
@@ -11,12 +11,13 @@ XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 samples={'/compare.xlsx':comparison_example(),'/sample.xlsx':example(),'/fixed.xlsx':example(True),'/periods.xlsx':period_import.example()}
 assets={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}
 assets.update({'/flow.js':('flow.js','text/javascript'),'/flow.css':('flow.css','text/css')})
-for part in ('archive','efficiency','evidence','growth','assist','analytics','desk'):
+for part in ('archive','efficiency','evidence','growth','assist','analytics','desk','roster','compare','worksheet'):
     assets['/'+part+'.js']=(part+'.js','text/javascript')
     assets['/'+part+'.css']=(part+'.css','text/css')
 views=OrderedDict()
 sessions=OrderedDict()
 previews=OrderedDict()
+rosters=OrderedDict()
 lock=threading.Lock()
 
 class App(BaseHTTPRequestHandler):
@@ -42,6 +43,12 @@ class App(BaseHTTPRequestHandler):
         if self.path in assets:
             path,kind=assets[self.path]
             return self.output((HERE/path).read_bytes(),kind)
+        if self.path=='/roster-template':
+            with lock:
+                view,_=views.get(self.headers.get('X-View',''),(None,None))
+            if not view or view['role']!='hr':
+                return self.output({'message':'请先选择 HR 演示视角'},status=403)
+            return self.output(roster.template(view['month']),XLSX,filename='roster-'+view['month']+'.xlsx')
         if self.path in samples:
             return self.output(samples[self.path],XLSX,filename=self.path[1:])
         if self.path=='/health':
@@ -81,10 +88,31 @@ class App(BaseHTTPRequestHandler):
             if self.path=='/flow':
                 if n>32768: raise ValueError('本次输入内容过长')
                 data=json.loads(payload)
-                if not isinstance(data,dict) or str(data.get('action','')).startswith('period_'):
+                if not isinstance(data,dict) or str(data.get('action','')).startswith(('period_','roster_')):
                     raise ValueError('请检查操作参数或通过界面导入已审结果')
                 data['_view']=view
                 return self.output(frappe_client.call('flow',data))
+            if self.path=='/roster-preview':
+                sheet=roster.parse(payload)
+                if sheet['month']!=view['month']:
+                    raise ValueError('名单月份与工作台不同，请先切换至相应考核月')
+                checked=frappe_client.call('flow',dict(sheet,action='roster_preview',_view=view))
+                ticket=secrets.token_urlsafe(24)
+                with lock:
+                    rosters[group]=(ticket,token,sheet,checked['version'])
+                    if len(rosters)>12:rosters.popitem(last=False)
+                return self.output(dict(checked,ticket=ticket))
+            if self.path=='/roster-confirm':
+                confirmation=json.loads(payload)
+                with lock:
+                    prior=rosters.get(group)
+                    if (not isinstance(confirmation,dict) or not prior or prior[0]!=confirmation.get('ticket')
+                        or prior[1]!=token or prior[2]['month']!=view['month']):
+                        raise ValueError('预览已失效，请重新核对应考名单')
+                    _,_,sheet,version=rosters.pop(group)
+                return self.output(frappe_client.call('flow',dict(sheet,action='roster_confirm',expectedVersion=version,_view=view)))
+            if self.path=='/import-preview':
+                return self.output(dict(calculate(parse(payload),70),origin='本地导入'))
             if self.path=='/period-preview':
                 rows=period_import.parse(payload)
                 token=secrets.token_urlsafe(24)
@@ -103,7 +131,13 @@ class App(BaseHTTPRequestHandler):
                 return self.output(frappe_client.call('flow',dict(action='period_confirm',rows=rows,batch=ref,_view=view)))
             if self.path in ('/snapshot','/hiring'):
                 return self.output(frappe_client.call(self.path[1:]))
+            if self.path in ('/review-check','/review-many'):
+                # Fetch the current month scope at both selection and confirmation. Never hold the
+                # worksheet lock while waiting for the HR service.
+                state=frappe_client.call('flow',dict(action='read',_view=view)) if frappe_client.CRED.is_file() else {}
             with lock:
+                if token not in views:
+                    raise ValueError('视角已变化，请重新打开工作台')
                 key=(group,self.headers.get('X-Batch',''))
                 if self.path in ('/demo','/import','/fixed','/compare'):
                     raw=payload if self.path=='/import' else samples[{'/fixed':'/fixed.xlsx','/compare':'/compare.xlsx','/demo':'/sample.xlsx'}[self.path]]
@@ -118,9 +152,18 @@ class App(BaseHTTPRequestHandler):
                     if key not in sessions:
                         raise ValueError('本批次已失效，请重新导入')
                     source,data=sessions[key]
-                    if self.path=='/resume':pass
+                    if self.path=='/resume':sessions.move_to_end(key)
                     elif self.path=='/review':
                         review(data,json.loads(payload))
+                    elif self.path in ('/review-check','/review-many'):
+                        scope=roster.review_scope(state,data)
+                        if self.path=='/review-check':
+                            return self.output(scope)
+                        selection=json.loads(payload)
+                        if (not isinstance(selection,dict) or type(selection.get('version'))!=int
+                            or selection['version']!=scope['version']):
+                            raise ValueError('应考名单已变化，请重新核对')
+                        review_many(data,selection.get('keys'),scope['blocked'])
                     elif self.path=='/sync':
                         frappe_client.sync(data,json.loads(payload))
                     elif self.path=='/weight':
