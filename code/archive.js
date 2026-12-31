@@ -1,5 +1,9 @@
 'use strict';
 const periodNames={'2026-H1':'上半年','2026-H2':'下半年','2026':'全年'};
+function assignmentMonths(p,month){
+  const next=(p.assignments||[]).map(a=>a.month).filter(m=>m>month).sort()[0];
+  return analyticsMonths.filter(m=>m>=month&&(!next||m<next)&&(!p.exitMonth||m<p.exitMonth));
+}
 function archivePanels(p,emp){
   const hr=roleView.role==='hr', self=roleView.role==='employee';
   const results=(p.periods||[]).filter(r=>!self||r.published||r.stage==='published');
@@ -22,8 +26,11 @@ function archivePanels(p,emp){
     pair('月度经营','第 '+v.salesRow+' 行 · '+v.code)+pair('人员映射','第 '+v.peopleRow+' 行 · '+v.owner)+pair('同步编号',v.batch)+'</div>').join('')+'</details>':'';
   const changes=(hr?p.assignments||[]:[]).map(a=>'<details><summary>考核人变更 · '+esc(a.effective)+' 生效</summary>'+
     (a.history||[]).map(h=>'<div class="history">'+pair(esc(h.previous)+' → '+esc(h.owner),h.at)+'<small>'+esc(h.reason)+'</small></div>').join('')+'</details>').join('');
-  const assign=hr&&emp&&p.joined&&p.joined<'2026-12-01'&&!(flowState.reviews||[]).some(r=>r.employee===p.employee&&r.month==='2026-12')
-    ?btn('assignOwner','调整 12 月考核人','link'):'';
+  const selected=roleView.month;
+  const assign=hr&&emp&&selected&&selected>'2026-11'&&p.joined&&p.joined.slice(0,7)<selected&&
+    (!p.exitMonth||selected<p.exitMonth)&&
+    !(flowState.reviews||[]).some(r=>r.employee===p.employee&&assignmentMonths(p,selected).includes(r.month))
+    ?btn('assignOwner','调整 '+selected+' 考核人','link'):'';
   return audit+half+changes+assign+learn;
 }
 async function periodRequest(path,body='',batch=''){
@@ -77,14 +84,16 @@ function periodImport(person){
 function trainingForm(p,assign=false){
   if(roleView.role!=='hr')return;
   const original=flowState.people.find(x=>x.employee===p.employee);
-  const previous=ownerAt(original,'2026-12');
+  const month=roleView.month,previous=ownerAt(original,month);
   if(assign){
-    dialog('调整考核人','<form id="flowForm"><div class="formIntro">'+esc(p.name)+' · '+esc(p.number)+'<br>2026-12-01 生效，保留上月归属。设置 12 月目标后将锁定考核关系。</div>'+
+    const affected=assignmentMonths(original,month).filter(m=>original.eligibleMonths?.[m]);
+    const warning=affected.length?'<p class="rsConflict">变更后请重新核对 '+affected.join('、')+' 应考名单。原表考核人保留，确认新版名单后更新。</p>':'';
+    dialog('调整考核人','<form id="flowForm"><div class="formIntro">'+esc(p.name)+' · '+esc(p.number)+'<br>'+month+'-01 生效，保留上月归属。设置目标后将锁定考核关系。</div>'+warning+
       '<div class="formFields"><label>当前考核人<input value="'+esc(previous)+'" readonly></label><label>新考核人<input required maxlength="32" name="owner"></label>'+
       '<label class="span">变更原因<textarea required name="reason" maxlength="160"></textarea></label></div><p id="formError" role="alert" hidden></p>'+
       '<div class="formActions">'+btn('cancelEdit','取消')+'<button class="primary" type="submit">确认变更</button></div></form>');
   }else dialog('登记培训','<form id="flowForm"><div class="formIntro">'+esc(p.name)+' · '+esc(p.number)+' · '+esc(p.role)+'</div><div class="formFields">'+
-    '<label>课程名称<input required name="course" maxlength="60"></label><label>完成日期<input required type="date" name="day" min="'+esc(p.joined>'2026-01-01'?p.joined:'2026-01-01')+'" max="2026-12-31"></label>'+
+    '<label>课程名称<input required name="course" maxlength="60"></label><label>完成日期<input required type="date" name="day" min="'+esc(p.joined>'2026-01-01'?p.joined:'2026-01-01')+'" max="'+monthEnd(analyticsMonths.at(-1))+'"></label>'+
     '<label class="span">培训记录<textarea required name="note" maxlength="300" rows="3"></textarea></label></div>'+
     '<p id="formError" role="alert" hidden></p><div class="formActions">'+btn('cancelEdit','取消')+'<button type="submit" class="primary">保存培训记录</button></div></form>');
   bind('cancelEdit',()=>$('dialog').close());
@@ -94,11 +103,10 @@ function trainingForm(p,assign=false){
     const inputs=Object.fromEntries(new FormData(form));
     sending=true;$('close').disabled=true;for(const el of form.elements)el.disabled=true;
     try{
-      flowState=await flowApi({action:assign?'assign':'training',month:'2026-12',previous,employee:p.employee,...inputs});
+      flowState=await flowApi({action:assign?'assign':'training',month,previous,employee:p.employee,...inputs});
       $('dialog').close();sending=false;
-      if(assign)await changeMonth('2026-12','employees',p.employee);
-      else await openHR('employees',p.employee,true);
-      toast(assign?'已更新 12 月考核人':'培训记录已保存');
+      await openHR('employees',p.employee,true);
+      toast(assign?'已更新 '+month+' 考核人':'培训记录已保存');
     }catch(err){$('formError').hidden=false;$('formError').textContent=err.message}
     finally{sending=false;$('close').disabled=false;for(const el of form.elements)el.disabled=false}
   };

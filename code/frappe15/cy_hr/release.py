@@ -4,10 +4,10 @@ import hashlib
 import json
 from .records import entries, put, require, stamp, text
 from .hire import lock
+from .calendar_scope import MONTHS
 
 RULE = '演示销售月考 v1 · 销售 70% / 回款 30%'
 EFFECTIVE = '2026-11-01'
-MONTHS = ('2026-11','2026-12')
 
 
 def subset(record, fields):
@@ -61,11 +61,12 @@ def enrich(people,reviews):
             key=p['employee'],m
             r=records.get(key)
             if not r:
+                prior=''
                 continue
             r.setdefault('effective',EFFECTIVE)
             r.setdefault('rule',RULE)
             item=decisions.get(key,{})
-            r['basis']=digest(subset(r,'employee month owner code batch appraisal goals salesTarget payTarget salesActual payActual rates source score rule effective version nativeScore'))
+            r['basis']=digest(subset(r,'employee month owner code batch appraisal goals salesTarget payTarget salesActual payActual rates source score rule effective version nativeScore criteria'))
             approvals=item.get('reviews',[])
             if r['stage']=='draft' and approvals:
                 latest=approvals[-1]
@@ -80,7 +81,7 @@ def enrich(people,reviews):
             summary_basis=r['basis']
             history=r.get('history') or []
             if r['stage'] in ('reviewed','published') and history and history[-1]['stage']=='scored':
-                summary_basis=digest(dict(subset(r,'employee month owner code batch appraisal goals salesTarget payTarget salesActual payActual rates source score rule effective nativeScore'),version=history[-1]['version']))
+                summary_basis=digest(dict(subset(r,'employee month owner code batch appraisal goals salesTarget payTarget salesActual payActual rates source score rule effective nativeScore criteria'),version=history[-1]['version']))
             r['summaryKey']=digest([prior,summary_basis])
             if item.get('summary'):
                 valid_keys=(r['summaryKey'],digest([prior,r['basis']]))
@@ -91,6 +92,13 @@ def enrich(people,reviews):
 
 
 def verify_native(r):
+    if r.get('kind')=='external':
+        from .records import fetch
+        current=fetch('review',r['employee']+'|'+r['month'])
+        stage='reviewed' if r['stage']=='published' else r['stage']
+        require(current and current['stage']==stage and current.get('criteria')==r.get('criteria') and all(current[k]==r[k] for k in ('source','rule','score','version','owner')),
+                '岗位考评来源已变化，请重新核实')
+        return
     doc=lock('Appraisal',r['appraisal'])
     require(doc.employee==r['employee'] and doc.docstatus==0 and
             Decimal(str(doc.final_score))==Decimal(r['nativeScore']),'原生考评已变更，请重新核对')

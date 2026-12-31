@@ -107,7 +107,7 @@ function detail(r){
       info.innerHTML=svg('done')+'已核对后台草稿 · '+esc(r.receipt.score)+' 分';
       $('detail').insertAdjacentHTML('beforeend','<button id="readSaved" class="wide primary push">查看员工档案</button>');
       $('readSaved').onclick=()=>openHR('employees',r.emp);
-    }else if(data.weight===70&&['2026-11','2026-12'].includes(data.month)){
+    }else if(data.weight===70&&analyticsMonths.includes(data.month)){
       if(data.month==='2026-11'){
         $('detail').insertAdjacentHTML('beforeend','<button id="sendDraft" class="wide primary push">同步考评草稿</button>');
         $('sendDraft').onclick=()=>confirmSync(r);

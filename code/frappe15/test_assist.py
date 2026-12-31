@@ -25,7 +25,7 @@ FIXTURE = """
 """
 CALLBACKS = """
 const $=id=>document.getElementById(id);
-const roleView={role:'hr'},flowState={candidates:[],people:[{employee:'demo',joined:'2026-11-01'}]};
+const roleView={role:'hr'},flowState={candidates:[],people:[{employee:'demo',joined:'2026-11-01',visibleMonths:['2026-11','2026-12','2027-01','2027-02']}]};
 function esc(t){
   const el=document.createElement('div');el.textContent=String(t??'');
   return el.innerHTML.replaceAll('"','&quot;').replaceAll("'","&#39;");
@@ -42,8 +42,8 @@ function show(c){flowState.candidates=[c];$('archive').innerHTML=candidateAssist
 function payload(action){
   const result={};assistPayload(action,flowState.candidates[0],$('flowForm'),result);return result;
 }
-const months={'2026-11':{stage:'draft',score:'80.00',rates:[85,70],version:1},
-  '2026-12':{stage:'reviewed',score:'70.00',salesTarget:'100',salesActual:'115',payTarget:'90',
+const months={'2026-11':{stage:'draft',rule:'销售 v1',score:'80.00',rates:[85,70],version:1},
+  '2026-12':{stage:'reviewed',rule:'销售 v1',score:'70.00',salesTarget:'100',salesActual:'115',payTarget:'90',
              payActual:'0',version:2,source:'月报第 3 行',summary:{version:1,confirmedAt:'2026-12-01',stale:true}}};
 const reviewAt=(p,m)=>months[m];
 let opened,confirmed;
@@ -112,14 +112,26 @@ def hiring(page):
 def summaries(page):
     page.evaluate("showSummary('manager','2026-12')")
     panel = page.locator(".asMonthly")
-    for label in ["115%", "按 100% 计分", "0 / 90 元", "低 10 分", "旧版摘要已失效"]:
+    for label in ["115%", "按 100% 计分", "0 / 90 元", "两月复核未齐", "旧版摘要已失效"]:
         expect(panel).to_contain_text(label)
+    expect(panel).not_to_contain_text("低 10 分")
+    page.evaluate("months['2026-11'].stage='reviewed';showSummary('manager','2026-12')")
+    expect(panel).to_contain_text("低 10 分")
     page.click('[data-as-month="2026-11"]')
     assert page.evaluate("opened") == ["demo", "2026-11", "score"]
     page.click('[data-as-metric="sales"]')
     assert page.evaluate("opened") == ["demo", "2026-12", "sales"]
     page.click("[data-as-confirm]")
     assert page.evaluate("confirmed") == ["demo", "2026-12", 2]
+    page.evaluate("months['2027-01']={...months['2026-12'],score:'75'};showSummary('manager','2027-01')")
+    expect(panel).to_contain_text("高 5 分")
+    page.click('[data-as-month="2026-12"]')
+    assert page.evaluate("opened") == ["demo", "2026-12", "score"]
+    page.evaluate("months['2026-12'].disputed=true;showSummary('manager','2027-01')")
+    expect(panel).to_contain_text("反馈待核实")
+    expect(panel).not_to_contain_text("高 5 分")
+    page.evaluate("months['2026-12'].disputed=false;months['2027-01'].rule='销售 v2';showSummary('manager','2027-01')")
+    expect(panel).to_contain_text("方案或指标版本不同")
     page.evaluate("showSummary('boss','2026-11')")
     expect(panel).to_contain_text("无法还原原始金额")
     expect(panel).to_contain_text("来源凭据")
@@ -176,11 +188,11 @@ def main():
                 errors.append("Blocked unexpected request")
                 return route.abort()
             if path == "":
-                return route.fulfill(content_type="text/html; charset=utf-8", body=FIXTURE,
+                return route.fulfill(content_type="text/html; charset=utf-8", body=FIXTURE.replace('<script src="fixture.js">','<script src="analytics.js"></script><script src="fixture.js">'),
                                      headers={"Content-Security-Policy": "default-src 'self';connect-src 'none'"})
             if path == "fixture.js":
                 return route.fulfill(content_type="text/javascript; charset=utf-8", body=CALLBACKS)
-            if path in {"assist.js", "assist.css", "efficiency.js", "efficiency.css", "style.css", "flow.css"}:
+            if path in {"analytics.js", "assist.js", "assist.css", "efficiency.js", "efficiency.css", "style.css", "flow.css"}:
                 return route.fulfill(path=ROOT / path)
             if path == "favicon.ico":
                 return route.fulfill(status=204, body="")

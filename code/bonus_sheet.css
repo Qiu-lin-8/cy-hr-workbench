@@ -1,0 +1,36 @@
+#dialog:has(#bonusPanel){width:min(650px,94vw);max-height:90dvh;overflow-y:auto}
+#bonusPanel{overflow-wrap:anywhere}
+#bonusPanel p{font-size:13px;margin:8px 0;color:var(--muted)}
+#bonusPanel small{display:block;margin:4px 0;line-height:1.5}
+.bsButtons,.bsTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.bsButtons button{flex:1 auto}
+.bsTools{justify-content:space-between;font-size:13px}
+.bsTools button{padding:5px 10px;color:var(--green)}
+.bsTools [aria-pressed=true]{background:var(--pale);border-color:#afd7cb}
+.bsTools span{margin-right:auto}
+#bonusPanel .bsWarn,#bonusPanel #bonusError{color:#93470c}
+#bonusError:empty{display:none}
+.bsStats,.bsFigures{display:grid;gap:6px;font-variant-numeric:tabular-nums}
+.bsStats{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}
+.bsStats span{background:var(--pale);color:var(--green);border-radius:10px;padding:11px;font-size:13px}
+.bsStats b,.bsFigures b{display:block}
+.bsStats b{font-size:20px}
+.bsFigures{grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px;color:var(--muted);padding-top:6px}
+.bsFigures b{font-size:15px;color:var(--ink)}
+.bsFigures .bsWarn b{color:inherit}
+.bsRow{border:1px solid var(--line);border-radius:12px;margin-top:10px;padding:0 14px}
+.bsRow summary{cursor:pointer;color:var(--green);padding:12px 0}
+.bsRow summary:focus-visible{outline:2px solid var(--green)}
+.bsIssues{background:#fff4e5;color:#834615;border-radius:8px;font-size:13px;padding:9px 12px 9px 26px;margin:0 0 10px}
+.bsCheck{border-top:1px solid var(--line);padding:13px 0}
+.bsCheck ul{padding:0;margin:8px 0 0}
+.bsCheck li{display:flex;gap:10px;justify-content:space-between;padding:4px 0;font-size:13px}
+.bsCheck li b{text-align:right}
+#bonusPanel .bsNote{border-left:3px solid #dab476;padding-left:8px;color:var(--ink);margin-bottom:12px}
+@media(max-width:480px){
+  #dialog:has(#bonusPanel){padding:16px}
+  .bsStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bsFigures b{font-size:13px}
+  .bsButtons button{font-size:13px;padding:9px 8px}
+  .bsRow{padding:0 10px}
+}

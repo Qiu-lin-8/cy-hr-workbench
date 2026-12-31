@@ -9,9 +9,9 @@ function departmentAt(p, month) { return positionRecordAt(p, month)?.department 
 function positionAt(p, month) { return positionRecordAt(p, month)?.role || '' }
 
 const growthPanel = (() => {
-  const months = ['2026-11', '2026-12'];
+  const months = analyticsMonths;
   const isHR = () => roleView.role === 'hr';
-  const available = p => months.filter(m => p.joined && m >= p.joined.slice(0, 7) && (!p.visibleMonths || p.visibleMonths.includes(m)));
+  const available = p => months.filter(m => p.joined && m >= p.joined.slice(0, 7) && (!p.exitMonth || m < p.exitMonth) && (!p.visibleMonths || p.visibleMonths.includes(m)));
   const candidateFor = p => isHR() && p.candidate &&
     flowState.candidates?.find(c => c.id === p.candidate && (!c.employee || c.employee === p.employee));
   const action = (key, title, ref='') =>
@@ -37,17 +37,20 @@ const growthPanel = (() => {
     if (p.joined) add(p.joined, '入职建档', p.number ? '工号 '+p.number : '入职资料', 'joined');
     else missing.push('入职日期');
     for (const pos of p.positions || []) {
+      if (pos.carried || pos.month > month) continue;
       add(pos.effective || pos.month, '部门与岗位生效', [pos.department, pos.role].filter(Boolean).join(' · '), 'position', pos.month);
     }
-    if (!p.positions?.length) missing.push('岗位变更');
+    if (!p.positions?.some(x=>x.month<=month)) missing.push('岗位变更');
     for (const a of p.assignments || []) {
+      if (a.month > month) continue;
       add(a.effective || a.month, '考核人变更', a.owner || '已调整', 'owner', a.month);
     }
-    if (!p.assignments?.length) missing.push('考核人变更');
-    (p.training || []).forEach((t,i) => add(t.day, '完成培训', t.course, 'training', i));
+    if (!p.assignments?.some(x=>x.month<=month)) missing.push('考核人变更');
+    (p.training || []).forEach((t,i) => { if (t.day.slice(0,7)<=month) add(t.day, '完成培训', t.course, 'training', i) });
     if (!p.training?.length) missing.push('培训');
     const noReview = [];
     for (const m of available(p)) {
+      if (m > month) continue;
       const r = reviewAt(p, m);
       const legacy = !self && p.legacy && m==='2026-11' && p.legacyScores?.[0];
       if (!r && !legacy) { if (hr) noReview.push(m); continue }
@@ -59,6 +62,7 @@ const growthPanel = (() => {
     for (const row of p.periods || []) {
       if (self && row.stage !== 'published' && !row.published) continue;
       const end = row.period === '2026-H1' ? '2026-06-30' : '2026-12-31';
+      if (end.slice(0,7)>month) continue;
       add(formatPeriod(row.period), '独立考评', self ? '已发布' : '已审核', 'period', row.period, end);
     }
     if (!items.some(x=>x.key==='review'||x.key==='period')) missing.push('历次考评');

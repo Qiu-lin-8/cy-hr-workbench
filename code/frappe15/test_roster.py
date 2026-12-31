@@ -220,8 +220,10 @@ class InMemory(unittest.TestCase):
                 """)
                 page.add_script_tag(path=CODE/'roster.js')
                 page.evaluate("()=>$('open').onclick=openRoster")
+                page.evaluate("flowState.people.push({joined:'2026-10-01',exitMonth:'2026-11',number:'EX1'})")
                 page.click('#open')
                 expect(page.locator('#rosterCurrent')).to_contain_text('未导入')
+                expect(page.locator('#rosterCurrent')).to_contain_text('当前按 4 名在职员工',timeout=1500)
                 with page.expect_download() as download:
                     page.click('#rosterTemplate')
                 self.assertEqual(download.value.path().read_bytes(), template)

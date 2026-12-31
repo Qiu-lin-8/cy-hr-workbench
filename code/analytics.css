@@ -1,4 +1,19 @@
 /* Read-only Frappe analytics. Keep native control focus and fallback values visible. */
+.periodCompare{padding:18px 20px;margin:16px 0}
+.periodCompare h3{font-size:16px;margin:0}
+.periodCompare p{margin:5px 0 14px;color:#617688;font-size:13px;line-height:1.55}
+.periodCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.periodCards button{padding:12px 14px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:8px;align-content:start;text-align:left;color:#17303e;background:#f7fafb;border:1px solid #e2ebee;font-size:14px;white-space:normal;font-weight:500;transition:background .18s,border-color .18s}
+.periodCards button:hover{border-color:#87c9b7}
+.periodCards button[aria-current=true]{background:#eff9f5;border-color:#49ac92;color:#0a6052}
+.periodCards small{font-weight:400;color:#536d7e;font-size:12px}
+.periodMonth{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:3px}
+.periodTotal b{font-size:22px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.periodBar{height:6px;border-radius:9px;background:#e1e9ed;overflow:hidden}
+.periodBar svg{display:block;width:100%;height:100%}
+@media(max-width:940px){.periodCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.periodCompare{padding:12px}.periodCards{gap:6px}.periodCards button{padding:10px;gap:6px}.periodMonth{display:grid}.periodTotal b{font-size:18px}}
+@media(prefers-reduced-motion:no-preference){.periodBar svg{transform-origin:left;animation:periodFill .36s ease-out}@keyframes periodFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}}
 .analyticsBoard .boardStats .statBox {
   display:block; text-align:left; line-height:1.45; color:var(--ink); font-weight:400;
 }
@@ -56,7 +71,7 @@
 .analyticsPerson .personalViz .pvTrend { margin-top:14px; padding-top:11px }
 .analyticsPerson .trendRows { display:grid; gap:3px }
 .analyticsPerson .trendRow {
-  display:grid; grid-template-columns:42px minmax(0,1fr) 68px; align-items:center; min-height:28px;
+  display:grid; grid-template-columns:62px minmax(0,1fr) 68px; align-items:center; min-height:28px;
   gap:8px; line-height:1.45; font-size:13px; font-variant-numeric:tabular-nums
 }
 .analyticsPerson .trendRow>:last-child { text-align:right }

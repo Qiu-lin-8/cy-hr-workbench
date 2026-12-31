@@ -3,7 +3,8 @@ import re, calendar
 from decimal import Decimal, ROUND_HALF_UP
 import frappe
 from workbench_actions import COMPANY,TEMPLATE,WEIGHTS
-from .hire import lock
+from .hire import lock, ROLE
+from .calendar_scope import MONTHS
 from .records import fetch,put,require,stamp,text
 
 def amount(value,positive=False):
@@ -18,7 +19,7 @@ def plan(d,p,key,month):
     pay=amount(d.get('payTarget'),True)
     title=f"销售月考 {month} · {p['number']}（入职演示）"
     begin=month+'-01'
-    end=month+'-'+str(calendar.monthrange(2026,int(month[-2:]))[1])
+    end=month+'-'+str(calendar.monthrange(int(month[:4]),int(month[-2:]))[1])
     require(not frappe.db.exists('Appraisal Cycle',{'cycle_name':title}),'该期考核已存在，请先核对档案')
     cycle=frappe.get_doc(dict(doctype='Appraisal Cycle',cycle_name=title,company=COMPANY,
         start_date=begin,end_date=end,status='In Progress',
@@ -68,13 +69,19 @@ def score(r,d,p,cycle):
              stage='scored',note='',reviewer='',reviewedAt='',rates=[str(x) for x in pct],nativeScore=str(actual))
 
 def owner_at(person,month):
-    return next((x['owner'] for x in person['assignments'] if x['month']==month),person['owner'])
+    return max((x for x in person['assignments'] if x['month']<=month),
+               key=lambda x:x['month'],default=person)['owner']
 
 def assign(data,p):
     month=data.get('month')
-    require(month=='2026-12' and p['joined'][:7]<month,'演示支持对上月在职员工调整 12 月考核人')
+    require(month in MONTHS[1:] and p['joined'][:7]<month and (not p.get('exitMonth') or month<p['exitMonth']),
+            '请选择上月和当月均在岗的员工及有效生效月')
     key=p['employee']+'|'+month
-    require(not fetch('review',key),'请在制定当月目标之前确定考核人')
+    # A later assignment ends this change's effect. Never orphan a plan in between.
+    next_change=min((a['month'] for a in p['assignments'] if a['month']>month),default=None)
+    for period in MONTHS:
+        if period>=month and (not next_change or period<next_change):
+            require(not fetch('review',p['employee']+'|'+period),f'{period} 已有考评，请在制定目标前确定考核人')
     new=text(data,'owner','新考核人',32)
     old=owner_at(p,month)
     require(data.get('previous')==old,'该员工考核人已经变更，请刷新后重试')
@@ -87,14 +94,60 @@ def assign(data,p):
     put('assignment',key,result)
     return result
 
+def weighted(d):
+    criteria=d.get('criteria')
+    require(isinstance(criteria,list) and 1<=len(criteria)<=12,'请填写 1 至 12 项岗位指标')
+    total=Decimal(0)
+    points=Decimal(0)
+    parts=[]
+    for item in criteria:
+        require(isinstance(item,dict),'请核实分项明细')
+        label=text(item,'label','指标名称',40)
+        require(not any(t['label']==label for t in parts),'同名指标不能重复计算')
+        weight=Decimal(amount(item.get('weight'),True))
+        score=Decimal(amount(item.get('score')))
+        require(weight<=100 and score<=100,'仅支持已折算为百分制的指标')
+        total+=weight
+        points+=weight*score/100
+        parts.append(dict(label=label,score=f'{score:.2f}',weight=f'{weight:.2f}'))
+    require(total==100,'指标权重合计必须等于 100%')
+    return dict(d,score=str(points.quantize(Decimal('.01'),rounding=ROUND_HALF_UP)),criteria=parts)
+
+def position_result(d,p,r,month):
+    """Preserve an independently evaluated score. No invented sales weights or native sales goals."""
+    require(type(d.get('version')) is int and d['version']==(r['version'] if r else 0),'该月考评已变化，请重新打开')
+    require(not r or r.get('kind')=='external','不能用原表结果覆盖销售考评')
+    value=amount(d.get('score'))
+    require(Decimal(value)<=100,'此入口只接收已按百分制评定的月度总分')
+    source=text(d,'source','考评表及凭据编号',120)
+    rule=text(d,'rule','原岗位考评方案和版本',80)
+    criteria=d['criteria'] if d['action']=='weighted_result' else []
+    history=list(r['history']) if r else []
+    if r:
+        require((r['source'],r['rule'],Decimal(r['score']),r.get('criteria',[]))!=(source,rule,Decimal(value),criteria),'本版与原记录相同，请勿重复登记')
+        history.append({k:r.get(k) for k in ('version','updated','score','stage','actor','source','note','reviewer','reviewedAt','rule','criteria')})
+    return dict(employee=p['employee'],month=month,kind='external',criteria=criteria,owner=p['owner'],score=format(Decimal(value),'.2f'),
+        source=source,rule=rule,effective=month+'-01',stage='scored',history=history,version=d['version']+1,
+        updated=stamp(),actor=frappe.session.user,appraisal='',goals=[],rates=[],note='')
+
 def act(d,p):
     month=d.get('month')
-    require(month in ('2026-11','2026-12') and month>=p['joined'][:7],'请选择入职当月或之后的演示月份')
+    require(month in MONTHS and month>=p['joined'][:7] and (not p.get('exitMonth') or month<p['exitMonth']),'请选择入职当月或之后的演示月份')
     emp=lock('Employee',p['employee'])
     require(emp.employee_number==p['number'] and emp.status=='Active' and emp.company==COMPANY,'员工身份已变化')
     key=emp.name+'|'+month
     r=fetch('review',key)
-    if d['action']=='plan':
+    if d['action'] in ('position_result','weighted_result'):
+        require(p['role']!=ROLE,'请使用该岗位已有的销售考评流程')
+        r=position_result(weighted(d) if d['action']=='weighted_result' else d,p,r,month)
+    elif r and r.get('kind')=='external':
+        require(d['action']=='review' and r['stage']=='scored','仅允许复核已登记的岗位考评')
+        require(type(d.get('version')) is int and r['version']==d['version'] and r['owner']==p['owner'],'版本或考核人已变化，请重新打开')
+        r['history'].append({k:r.get(k) for k in ('version','updated','score','stage','actor','source','rule','criteria')})
+        r.update(stage='reviewed',reviewer=d['_reviewer'],reviewedAt=stamp(),note=text(d,'note','复核意见',500),
+                 version=r['version']+1,updated=stamp(),actor=frappe.session.user)
+    elif d['action']=='plan':
+        require(p['role']==ROLE,'请按该岗位的原考评表登记月度结果，不能套用销售权重')
         require(r is None,'本月已有考评计划，不可重复创建')
         require(d.get('owner',p['owner'])==p['owner'],'考核人发生变化，请刷新重新核对')
         r=plan(d,p,key,month)

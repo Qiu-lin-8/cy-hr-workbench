@@ -103,7 +103,7 @@ def verify(url):
         page.click('[data-roster="all"]')
         assert page.locator('.rankLine').count()>=6
         page.select_option('#viewRole','boss')
-        expect(page.locator('.deskHead h1')).to_have_text('考评进度')
+        expect(page.locator('.deskHead h1')).to_have_text('人力总览')
         expect(page.locator('.sampleTotal b')).to_have_text('2')
         assert page.evaluate("!('rosterHistory' in flowState)&&!('rosterVersions' in flowState)")
         page.click('#goBoard')

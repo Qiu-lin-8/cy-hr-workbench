@@ -2,6 +2,7 @@
 import frappe
 
 from .hire import lock
+from .calendar_scope import MONTHS
 from .records import entries, fetch, put, require, stamp, text
 
 
@@ -27,7 +28,8 @@ def change(data, person):
     require(doc.status == "Active" and doc.employee_number == person["number"]
             and str(doc.date_of_joining) == person["joined"], "员工档案已变更，请重新核对")
     month = data.get("month")
-    require(month in ("2026-11", "2026-12") and month >= person["joined"][:7],
+    require(month in MONTHS and month >= person["joined"][:7]
+            and (not person.get("exitMonth") or month < person["exitMonth"]),
             "请选入职当月或之后的演示月份")
     fields = {
         "department": text(data, "department", "已核实部门", 48),
@@ -42,5 +44,7 @@ def change(data, person):
         return old
     row = dict(employee=employee, month=month, effective=max(month + "-01", person["joined"]),
                **fields, at=stamp(), actor=frappe.session.user)
+    if any(x.get("transferred") and x["month"] < month for x in person.get("positions", [])):
+        row["transferred"] = True
     put("position", key, row)
     return row

@@ -17,7 +17,7 @@ def template(month='2026-12'):
     book.remove(book.active)
     book.properties.title = '月度应考名单（仅供虚构演示）'
     make_sheet(book, SHEET, HEADER, [
-        [month, '0012', '林悦', '杨澄' if month == '2026-12' else '周岑'],
+        [month, '0012', '林悦', '杨澄' if month >= '2026-12' else '周岑'],
         [month, '0021', '林悦', '杨澄'],
         [month, '0034', '何川', '杨澄'],
     ], [21, 18, 20, 20])
@@ -95,7 +95,8 @@ def review_scope(state, data):
             if not person or not record:
                 blocked[row['key']] = '应考名单外'
                 continue
-            owner = next((a['owner'] for a in person['assignments'] if a['month'] == month), person['owner'])
+            owner = max((a for a in person['assignments'] if a['month'] <= month),
+                        key=lambda a: a['month'], default=person)['owner']
             if owner != record['owner'] or person['name'] != record['name']:
                 blocked[row['key']] = '名单与当月档案有变动'
             elif (row['owner'], row['name'], row['code']) != (owner, person['name'], person['code']):

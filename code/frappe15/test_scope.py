@@ -13,14 +13,15 @@ import requests
 
 BASE = 'http://127.0.0.1:18965'
 NOV, DEC = '2026-11', '2026-12'
-MONTHS = (NOV, DEC)
+MONTHS = (NOV, DEC, '2027-01', '2027-02')
 VERSION_FIELDS = set('month score version rule effective at salesTarget salesActual payTarget payActual rates'.split())
 PERSONAL = set('employee number name joined role department positions training results'.split())
 
 
 def roster(people, month, manager):
     return {p['employee'] for p in people if month >= p['joined'][:7] and
-            next((a['owner'] for a in p['assignments'] if a['month'] == month), p['owner']) == manager}
+            (not p.get('exitMonth') or month < p['exitMonth']) and
+            max((a for a in p['assignments'] if a['month'] <= month), key=lambda a:a['month'], default=p)['owner'] == manager}
 
 
 class SampleScope(unittest.TestCase):
@@ -47,7 +48,7 @@ class SampleScope(unittest.TestCase):
                 view = dict(role='manager', subject=subject, month=month)
                 data = self.scope.present(deepcopy(self.state), view)
                 self.assertEqual([p['number'] for p in data['people']], expected)
-                self.assertEqual(data['people'][0]['visibleMonths'], [month])
+                self.assertEqual(data['people'][0]['visibleMonths'], [NOV] if month == NOV else list(MONTHS[1:]))
                 self.assertFalse(data['candidates'])
                 if month == DEC:
                     self.assertFalse(data['people'][0]['legacyReview'])
@@ -58,6 +59,21 @@ class SampleScope(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         self.scope.member(self.state, view, dict(employee='EMP-A', month=DEC, owner='周岑'))
 
+    def test_nonconsecutive_transfer(self):
+        p = self.state['people'][0]
+        p['assignments'].append(dict(month='2027-02', owner='周岑'))
+        p['positions'] = [dict(month='2027-01', effective='2027-01-01', role='后勤', department='支持部',
+                               reference='内部调岗凭证', transferred=True)]
+        p['training'] = [dict(day='2027-01-02', course='其他主管的课程')]
+        self.state['reviews'].append(dict(employee='EMP-A', month='2027-01', score='88.00'))
+        result = self.scope.present(deepcopy(self.state),dict(role='manager',subject='周岑',month='2027-02'))
+        person = next(i for i in result['people'] if i['employee']=='EMP-A')
+        self.assertEqual(person['visibleMonths'], [NOV,'2027-02'])
+        self.assertEqual(person['positions'], [dict(month='2027-02', effective='2027-02-01', role='后勤',
+                                                    department='支持部', transferred=True, carried=True)])
+        self.assertFalse(person['training'] or result['reviews'])
+        self.assertNotIn('内部调岗凭证',str(result))
+
     def test_unreleased_revision(self):
         data = self.scope.present(self.state, dict(role='employee', subject='0012', month=DEC))
         self.assertFalse(data['reviews'] or data['candidates'])
@@ -65,7 +81,9 @@ class SampleScope(unittest.TestCase):
         self.assertLessEqual(set(data['people'][0]), PERSONAL)
         self.assertEqual(data['people'][0]['results'], [
             dict(month=NOV, published=False, versions=[dict(month=NOV, version=1, score='90.00')]),
-            dict(month=DEC, published=False, versions=[])])
+            dict(month=DEC, published=False, versions=[]),
+            dict(month='2027-01', published=False, versions=[]),
+            dict(month='2027-02', published=False, versions=[])])
 
 
 class ScopeHTTP(unittest.TestCase):
@@ -174,7 +192,7 @@ class ScopeHTTP(unittest.TestCase):
         self.flow('', denied=True)
         self.flow('invalid-view', denied=True)
         self.post('/view', data=dict(role='employee', subject='', month=DEC), denied=True)
-        self.post('/view', data=dict(role='hr', month='2027-01'), denied=True)
+        self.post('/view', data=dict(role='hr', month='2027-03'), denied=True)
         for route in ('/snapshot', '/hiring'):
             self.post(route, self.hr)
         # 只取本次测试新建的内存样例，换视角后旧令牌、旧批次都不能用于导出。

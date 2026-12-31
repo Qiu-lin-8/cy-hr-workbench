@@ -1,0 +1,66 @@
+/* The planning module can sit inside either the HR or management desk. */
+#staffingPanel { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0; overflow-wrap:anywhere }
+#staffingPanel .panel { padding:clamp(16px,1.7vw,24px); min-width:0 }
+#staffingPanel h3 { font-size:16px }
+#staffingPanel p,#staffingForm p { margin:5px 0 0; font-size:13px; color:var(--muted); line-height:1.6 }
+#staffingPanel .spHead,.spOther,.spButtons,.spApplicants { display:flex; align-items:center; gap:8px 12px }
+#staffingPanel .spHead { justify-content:space-between; align-items:start }
+#staffingPanel .spHead>button { flex:none }
+#staffingPanel .spHead>:first-child { min-width:0 }
+#staffingPanel :is(.spTotals,.spCounts) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin-top:16px }
+#staffingPanel .spTotals>div { padding:12px 16px; border-radius:10px; background:#f2f6f7; font-size:12px }
+#staffingPanel .spTotals>div:first-child { background:#e5f4ee; color:#0b6655 }
+#staffingPanel :is(.spTotals,.spCounts) small { display:block; font-size:12px }
+#staffingPanel :is(.spTotals,.spCounts) strong { display:inline-block; font-size:23px; font-weight:620; margin:3px 4px 0 0 }
+#staffingPanel .spCard { display:grid; grid-template-columns:minmax(0,41fr) minmax(0,59fr); gap:clamp(15px,2.2vw,30px) }
+#staffingPanel .spJob { border-right:1px solid var(--line); padding-right:clamp(15px,2vw,26px) }
+#staffingPanel .spTag { white-space:nowrap; font-size:12px; background:#e8f6ef; color:#086958; padding:3px 9px; border-radius:7px }
+#staffingPanel .spTag.waiting { background:#fff2df; color:#985409 }
+#staffingPanel .spBar { margin-top:15px; font-size:13px; color:var(--muted) }
+#staffingPanel .spBar b { color:var(--ink); font-size:26px; font-weight:630 }
+#staffingPanel progress { display:block; min-width:0; width:100%; margin:8px 0 13px; height:8px; appearance:none; border:0; border-radius:6px; overflow:hidden; background:#e4eeeb }
+#staffingPanel progress::-webkit-progress-bar { background:#e4eeeb }
+#staffingPanel progress::-webkit-progress-value { background:#188675; border-radius:6px }
+#staffingPanel progress::-moz-progress-bar { background:#188675; border-radius:6px }
+#staffingPanel .spRequest { min-width:0 }
+#staffingPanel .spOrders { min-width:0 }
+#staffingPanel .spJob button { margin-top:12px }
+#staffingPanel .spRequest+.spRequest { border-top:1px solid var(--line); padding-top:18px; margin-top:18px }
+#staffingPanel .spUnplanned .spRequest { margin-top:9px; padding:12px; background:#f7f9fa; border-radius:11px }
+#staffingPanel .spRequest p b { color:var(--green); font-weight:600 }
+#staffingPanel [data-plan-action=close] { color:#925126 }
+#staffingPanel .spCounts { grid-template-columns:repeat(3,minmax(0,1fr)); margin:12px 0 4px; padding-top:11px; border-top:1px solid var(--line); font-size:12px }
+#staffingPanel .spCounts strong { font-size:18px }
+#staffingPanel .spHistory { padding:10px 14px; list-style:none; margin:12px 0 0; border-radius:8px; color:#255b50; background:#f0f8f5; font-size:13px }
+#staffingPanel .spHistory li+li { margin-top:4px }
+#staffingPanel .spWarn { color:var(--warn) }
+#staffingPanel .spOther { border-top:1px solid var(--line); flex-wrap:wrap; margin-top:10px; padding-top:10px; font-size:13px }
+#staffingPanel .spOther b { flex:1 1 135px }
+#staffingPanel .spOther span { color:var(--muted) }
+#staffingPanel .spEmpty { color:var(--muted); text-align:center }
+#staffingPanel button { font-size:13px; min-width:0; overflow-wrap:anywhere }
+#staffingPanel .spRequest>button,.spButtons,.spApplicants { margin-top:12px }
+.spButtons,.spApplicants { flex-wrap:wrap; gap:8px }
+#staffingPanel .spApplicants button { padding:7px 10px; color:#1b6158; border-color:#d4e5e2 }
+#dialog:has(#staffingForm) { width:min(560px,94vw); max-height:90dvh; overflow-y:auto }
+#staffingForm { overflow-wrap:anywhere }
+#staffingForm .formFields { margin-top:16px }
+#staffingForm .formFields input:read-only { background:#f3f6f7; color:#516671 }
+#staffingForm .spButtons { justify-content:flex-end; margin-top:18px }
+#staffingForm #staffingError { color:#a02e21; margin-top:10px }
+@media(max-width:820px){
+  #staffingPanel .spCard { grid-template-columns:minmax(0,1fr) }
+  #staffingPanel .spJob { border:0; padding:0 0 12px; border-bottom:1px solid var(--line) }
+  #staffingPanel .spBar { margin-top:5px }
+  #staffingPanel .spTotals>div { padding:10px 12px }
+}
+@media(max-width:560px){
+  #staffingPanel :is(.spTotals) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #staffingPanel .spOverview .spHead { flex-wrap:wrap }
+  #staffingPanel .spOverview .spHead button { width:100% }
+  #staffingPanel .spCounts { gap:5px }
+  #staffingPanel .spCounts small { font-size:11px }
+  #staffingPanel .spButtons button { flex:1 1 100px; padding-inline:8px }
+  #dialog:has(#staffingForm) { padding:18px }
+  #staffingForm .formFields { grid-template-columns:minmax(0,1fr) }
+}

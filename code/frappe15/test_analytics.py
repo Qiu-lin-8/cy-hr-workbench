@@ -72,6 +72,28 @@ def offline(browser, width):
         page.add_style_tag(path=CODE / filename)
     page.add_script_tag(content=FIXTURE)
     page.add_script_tag(path=CODE / 'analytics.js')
+    assert page.evaluate("""() => {
+        const prev={...rec,stage:'published'}, now={...prev,score:92};
+        const reason=x=>comparisonLimit(prev,{...now,...x});
+        const p=flowState.people[0], original=p.reviews;
+        p.reviews={[nov]:prev,[dec]:{...now,rule:'方案 v2'}};
+        const changed=monthlyTrend(p,dec);
+        p.reviews={[nov]:prev,[dec]:now};
+        const valid=monthlyTrend(p,dec);
+        const jan='2027-01', feb='2027-02';
+        p.reviews[jan]={...prev,score:96};
+        p.reviews[feb]={...prev,score:0};
+        const cross=monthlyTrend(p,jan), zero=monthlyTrend(p,feb);
+        delete p.reviews[jan];
+        const gap=monthlyTrend(p,feb), missing=monthlyTrend(p,jan);
+        p.reviews=original;
+        return cross.includes('上升 4.00') && !cross.includes(feb) && zero.includes('下降 96.00') &&
+          gap.includes('无上月结果') && !gap.includes('下降') && missing.includes('本月暂无有效得分') &&
+          reason({salesTarget:0}) && !reason({}) && reason({disputed:true})==='反馈待核实' &&
+          reason({stage:'scored'})==='两月复核未齐' && reason({score:115}) &&
+          reason({criteria:[{label:'目标',weight:100}]})==='方案或指标版本不同' &&
+          changed.includes('方案或指标版本不同') && !changed.includes('下降') && valid.includes('下降 5.00');
+    }""")
     page.evaluate('paintBoard()')
     expect(page.locator('#boardCount')).to_have_text('3')
     expect(page.locator('#boardMissing')).to_have_text('2')
@@ -92,7 +114,8 @@ def offline(browser, width):
     expect(page.locator('.rankLine')).to_have_count(1)
     page.locator('.rankLine[data-number="001"]').press('Enter')
     expect(page.locator('.trendRows button')).to_have_count(1)
-    expect(page.locator('.trendRows')).to_contain_text('暂无分数')
+    expect(page.locator('.trendRow')).to_have_count(1)
+    expect(page.locator('.trendRow')).to_contain_text('2026-11')
     expect(page.locator('.metricCard[data-metric="sales"]')).to_contain_text('150.00%')
     expect(page.locator('.metricCard[data-metric="sales"]')).to_contain_text('100.00%')
     expect(page.locator('.metricCard[data-metric="sales"] .over')).to_have_count(1)
@@ -142,7 +165,7 @@ def offline(browser, width):
     expect(page.locator('#boardMissing')).to_have_text('0')
     expect(page.locator('#board-published')).to_have_text('0')
     page.click('.rankLine[data-number="006"]')
-    expect(page.locator('.trendRows')).not_to_contain_text('11 月')
+    expect(page.locator('.trendRows')).not_to_contain_text('2026-11')
     page.evaluate("roleView.role='employee';paintBoard()")
     expect(page.locator('.rankLine')).to_have_count(0)
     assert page.evaluate("boardRows('2026-11').length") == 0
@@ -164,13 +187,14 @@ def live_scopes(browser):
         assert response.ok, ('flow',response.status)
         return response.json()
     try:
-        months=['2026-11','2026-12']
+        months=['2026-11','2026-12','2027-01','2027-02']
         hr=snapshot('hr',months[0])
         membership={p['employee']:p.get('eligibleMonths',{}) for p in hr['people']}
         def assigned(p, m):
-            if p['joined'][:7]>m:
+            if p['joined'][:7]>m or (p.get('exitMonth') and p['exitMonth']<=m):
                 return ''
-            return next((a['owner'] for a in p.get('assignments',[]) if a['month']==m),p['owner'])
+            changes=[a for a in p.get('assignments',[]) if a['month']<=m]
+            return max(changes,key=lambda a:a['month'])['owner'] if changes else p['owner']
         owners=sorted({assigned(p,m) for p in hr['people'] for m in months}-{''})
         assert owners, '缺少可验证的演示考核人'
         for month in months:
@@ -232,7 +256,7 @@ def manager_board(page):
     """Compare rendered totals with the fresh response for each selected month."""
     page.select_option('#viewRole', 'manager')
     page.wait_for_selector('#subjectForm')
-    for month in ('2026-11', '2026-12'):
+    for month in ('2026-11', '2026-12', '2027-01', '2027-02'):
         with page.expect_response(lambda r: r.url==BASE+'flow' and r.request.post_data_json.get('action')=='read') as call:
             if month=='2026-11':
                 page.click('#dashboard')
@@ -246,7 +270,7 @@ def manager_board(page):
         for i,employee in enumerate(ranked):
             page.locator('.rankLine').nth(i).click()
             expect(page.locator('.analyticsPerson')).to_have_attribute('data-person-id',employee)
-            expected=[str(int(m[-2:]))+' 月' for m in people[employee]['visibleMonths']]
+            expected=[m for m in people[employee]['visibleMonths'] if m<=month]
             expect(page.locator('.trendRows .trendRow > span:first-child')).to_have_text(expected)
             page.click('#backBoard')
             expect(page.locator('#boardMonth')).to_have_value(month)

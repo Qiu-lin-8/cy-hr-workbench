@@ -3,15 +3,29 @@
 const boardFilter={month:'2026-11',owner:'',department:'',metric:'score',band:'',roster:'auto'};
 const rosterNames={auto:'应考名单',all:'全部在职',outside:'名单外'};
 const metricNames={score:'综合得分',sales:'销售计分进度',pay:'回款计分进度'};
-const analyticsMonths=['2026-11','2026-12'];
+const analyticsMonths=['2026-11','2026-12','2027-01','2027-02'];
 const analyticsStages={new:'待定目标',planned:'待录实绩',scored:'待复核',reviewed:'已复核',published:'已发布',draft:'原有草稿',missing:'待核实'};
 const stageName=k=>analyticsStages[k]||'暂无考评';
 const measureNumber=v=>{
   if(typeof v!=='number' && (typeof v!=='string'||!/^\d+(?:\.\d+)?$/.test(v.trim())))return null;
   return Number.isFinite(Number(v))&&Number(v)>=0 ? Number(v):null;
 };
+function evaluationBasis(r){
+  if(!r)return '';
+  const detail=(r.criteria||[]).map(x=>[x.label,Number(x.weight)]).sort((a,b)=>a[0].localeCompare(b[0]));
+  return JSON.stringify([r.kind||'sales',r.rule,r.kind==='external'?'':r.effective,detail]);
+}
+function comparisonLimit(old,now){
+  if(!old)return '无上月结果';
+  if(old.disputed||now?.disputed)return '反馈待核实';
+  const ready=r=>['reviewed','published'].includes(r?.stage)&&measureNumber(r.score)!=null&&Number(r.score)<=100;
+  if(!ready(old)||!ready(now))return '两月复核未齐';
+  if([old,now].some(r=>measurement(r,'sales').invalid||measurement(r,'pay').invalid))return '指标待核实';
+  if(!now.rule||evaluationBasis(now)!==evaluationBasis(old))return '方案或指标版本不同';
+  return '';
+}
 function visibleDuring(p,m){
-  if(!p.joined||p.joined.slice(0,7)>m)return false;
+  if(!p.joined||p.joined.slice(0,7)>m||(p.exitMonth&&p.exitMonth<=m))return false;
   if(roleView.role==='manager'&&!Array.isArray(p.visibleMonths))return false;
   return !p.visibleMonths||p.visibleMonths.includes(m);
 }
@@ -103,6 +117,26 @@ function rankBar(value,avg,metric){
     '<rect y="6" height="14" width="'+Math.min(100,value)+'%" rx="4" fill="'+color+'"/>'+
     '<line x1="'+avg+'%" x2="'+avg+'%" y1="2" y2="24" stroke="#b9671c" stroke-width="2" stroke-dasharray="3 2"/></svg>';
 }
+function reviewPeriods(){
+  if(!['hr','boss'].includes(roleView.role))return '';
+  const cards=analyticsMonths.map(m=>{
+    const rows=boardRows(m,'auto'),n=rows.length;
+    const count=stage=>rows.filter(row=>row.stage===stage).length;
+    const published=count('published'),reviewed=count('reviewed'),done=published+reviewed;
+    const share=k=>n?Math.round(1000*k/n)/10:0;
+    const detail=!n?'暂无人员':count('new')===n?'尚无考评':
+      '已发布 '+published+' · 复核待发布 '+reviewed;
+    return '<button type="button" data-board-period="'+m+'" aria-current="'+(m===boardFilter.month)+'">'+
+      '<span class="periodMonth">'+m+'<small>'+(hasRoster(m)?'应考名单':'在职样本')+'</small></span>'+
+      '<span class="periodTotal"><b>'+done+' / '+n+'</b> 人</span>'+
+      '<span class="periodBar" aria-hidden="true"><svg viewBox="0 0 100 6" preserveAspectRatio="none">'+
+      '<rect width="'+share(done)+'" height="6" fill="#69c4ac"/><rect width="'+share(published)+'" height="6" fill="#096958"/></svg></span>'+
+      '<small>'+detail+'</small></button>';
+  });
+  return '<section class="panel periodCompare" id="reviewPeriods"><div><h3>各月复核进度</h3>'+
+    '<p>已复核（含发布） / 当月人数 · 全部部门。点月份查看当月名单，缺少考评不计零分。</p></div>'+
+    '<div class="periodCards">'+cards.join('')+'</div></section>';
+}
 function paintBoard(){
   if(!analyticsRole()){live.innerHTML='<div class="panel empty">当前视角不可查看团队看板。</div>';return}
   const {month,metric,band}=boardFilter;
@@ -120,7 +154,18 @@ function paintBoard(){
   const unassigned=departmentRows.some(x=>!x.owner);
   if(boardFilter.owner===null?!unassigned:!owners.includes(boardFilter.owner))boardFilter.owner='';
   const available=analyticsScope(all);
-  const rows=rosterRows(available,boardFilter.roster,loaded);
+  const cohort=rosterRows(available,boardFilter.roster,loaded);
+  const basisFor=x=>evaluationBasis(reviewAt(x.p,month));
+  const schemes=new Map();
+  for(const x of cohort){
+    const r=reviewAt(x.p,month);
+    const id=basisFor(x);
+    if(!id||schemes.has(id))continue;
+    const weights=(r.criteria||[]).map(z=>z.label+' '+Number(z.weight)+'%').join(' / ');
+    schemes.set(id,(r.rule||'方案待核实')+(weights?' · '+weights:''));
+  }
+  if(schemes.size<=1||!schemes.has(boardFilter.basis))boardFilter.basis='';
+  const rows=boardFilter.basis?cohort.filter(x=>basisFor(x)===boardFilter.basis):cohort;
   const scored=rows.filter(x=>x.score!=null);
   const count=k=>rows.filter(x=>x.stage===k).length;
   const means=Object.fromEntries(Object.keys(metricNames).map(k=>[k,boardAverage(scored,k)]));
@@ -130,7 +175,7 @@ function paintBoard(){
   const options=(list,selected)=>list.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(t)+'</option>').join('');
   const stats=stat('已出分','boardCount',scored.length,' / '+rows.length+' 人',range+' · 含草稿','valid')+
     stat('平均得分','boardMean',value(means.score),' 分',range+' · '+scored.length+' 人有效','mean')+
-    stat('已复核','boardReviewed',count('reviewed'),' 人','待发布 · 不含已发布','reviewed')+
+    stat('复核待发布','boardReviewed',count('reviewed'),' 人','另有 '+count('published')+' 人已发布','reviewed')+
     stat('未出分','boardMissing',rows.length-scored.length,' 人',stageLabel('new')+' '+count('new')+' 人 · 待录实绩 '+count('planned')+' 人','pending');
   const bands=[['high','95 分及以上',x=>x.score>=95],['middle','90 至不足 95',x=>x.score>=90&&x.score<95],['low','低于 90 分',x=>x.score!=null&&x.score<90],['pending','未出分',x=>x.score==null]];
   const stageKeys=['new','planned','scored','draft','reviewed','published',...(count('missing')?['missing']:[])];
@@ -143,11 +188,12 @@ function paintBoard(){
     ['valid','已出分',x=>x.score!=null],['mean','均分样本',x=>x.score!=null],
     ['has-sales','销售进度样本',x=>x.sales!=null],['has-pay','回款进度样本',x=>x.pay!=null]];
   const active=groups.find(x=>x[0]===band);
+  const mixed=schemes.size>1&&!boardFilter.basis;
   const ranked=[...rows].sort((a,b)=>(b[metric]??-1)-(a[metric]??-1)||a.p.number.localeCompare(b.p.number));
   const displayed=ranked.filter(r=>!active||active[2](r));
   const rankedHtml=displayed.map(r=>{
-    const n=r[metric],rank=n==null?'—':ranked.findIndex(x=>x[metric]===n)+1;
-    const title='销售计分 '+metricPercent(r.sales)+' · 回款计分 '+metricPercent(r.pay);
+    const n=r[metric],rank=mixed||n==null?'—':ranked.findIndex(x=>x[metric]===n)+1;
+    const title=reviewAt(r.p,month)?.kind==='external'?'岗位原表总分':'销售计分 '+metricPercent(r.sales)+' · 回款计分 '+metricPercent(r.pay);
     return '<button type="button" class="rankLine '+(n==null?'missing':'')+'" data-number="'+esc(r.p.number)+'" data-employee="'+esc(r.p.employee)+'" title="'+title+' · 查看档案">'+
       '<i>'+rank+'</i><div class="rankName"><b>'+esc(r.p.name)+'</b><small>'+esc(r.p.number)+'<span class="rankStage"> · '+stageLabel(r.stage)+'</span></small></div>'+
       (r.score==null?'<span class="dim">'+stageLabel(r.stage)+'</span>':rankBar(n,means[metric],metric))+'<strong>'+value(n)+(metric!=='score'&&n!=null?'%':'')+'</strong></button>';
@@ -159,18 +205,18 @@ function paintBoard(){
   const noData=rows.length?'此分段暂无员工，试试其他筛选条件。':
     !all.length?'当前月份与视角没有可见的在职员工。':'当前筛选范围内没有'+range+'人员。';
   const ownerText=boardFilter.owner===null?'考核人待核实':boardFilter.owner;
-  const caption=[month,boardFilter.department,ownerText,range,active?.[1]].filter(Boolean).map(esc).join(' · ');
+  const caption=[month,boardFilter.department,ownerText,range,schemes.get(boardFilter.basis),active?.[1]].filter(Boolean).map(esc).join(' · ');
   const withDept=all.filter(x=>x.department).length;
   live.innerHTML='<div class="board analyticsBoard"><div class="page-head"><div><div class="eyebrow">'+range+' · 已保存的月度考评</div><h1>绩效看板</h1></div>'+
     '<div class="actions"><label><span>考核月</span><select id="boardMonth">'+options(analyticsMonths.map(m=>[m,m.replace('-',' 年 ')+' 月']),month)+'</select></label>'+
     '<label><span>部门</span><select id="boardDepartment" '+(departments.length?'':'disabled')+'>'+filterOptions(departments.length?'全部部门':'部门待核实',departments,boardFilter.department)+'</select></label>'+
     '<label><span>考核人</span><select id="boardOwner">'+filterOptions('全部考核人',owners,boardFilter.owner)+
     (unassigned?'<option data-unassigned '+(boardFilter.owner===null?'selected':'')+'>考核人待核实</option>':'')+'</select></label>'+btn('boardReload','刷新')+'</div></div>'+
-    rosterBar(available,loaded)+'<div class="boardStats">'+stats+'</div>'+
-    (all.length?ownerProgress(rows,stageKeys,chips,stageLabel,eligibleOnly):'')+
+    rosterBar(available,loaded)+(schemes.size>1?'<div class="schemeBar"><label>考评方案<select id="boardBasis">'+options([['','全部方案'],...[...schemes].map(([id,name],i)=>[id,(i+1)+' · '+name])],boardFilter.basis)+'</select></label><small>'+(boardFilter.basis?'仅统计已有该方案记录的员工。':'共 '+schemes.size+' 套口径，综合均值仅供总览。选择同一方案后显示名次。')+'</small></div>':'')+'<div class="boardStats">'+stats+'</div>'+
+    reviewPeriods()+(all.length?ownerProgress(rows,stageKeys,chips,stageLabel,eligibleOnly):'')+
     '<div class="boardGrid"><section class="panel rankPanel">'+
-    head('员工表现',caption+' · '+displayed.length+' 人'+(active?'，保留组内名次':''),'<select aria-label="排序指标" id="boardMetric">'+options(Object.entries(metricNames),metric)+'</select>')+
-    '<div class="rankLegend"><span>'+(active?btn('clearBand','清除筛选 ×','link'):'名次　员工 / 工号')+'</span><span>均值 '+(metric==='score'?value(means.score)+' 分':metricPercent(means[metric]))+' · '+valid(metric)+' 人</span></div>'+
+    head('员工表现',caption+' · '+displayed.length+' 人'+(active&&!mixed?'，保留组内名次':''),'<select aria-label="排序指标" id="boardMetric">'+options(Object.entries(metricNames),metric)+'</select>')+
+    '<div class="rankLegend"><span>'+(active?btn('clearBand','清除筛选 ×','link'):mixed?'员工 / 工号':'名次　员工 / 工号')+'</span><span>均值 '+(metric==='score'?value(means.score)+' 分':metricPercent(means[metric]))+' · '+valid(metric)+' 人</span></div>'+
     '<div id="rankChart">'+(rankedHtml||'<p class="empty">'+noData+'</p>')+'</div></section>'+
     '<div class="boardSide"><section class="panel">'+head('得分分布','按当前筛选范围 · '+rows.length+' 人，点选分段查看名单')+'<div class="bands">'+bars+'</div></section>'+
     '<section class="panel">'+head('平均计分进度','仅统计范围内已出分且有该指标的员工，单项封顶 100%')+'<div class="benchMarks">'+bench+'</div></section></div></div>'+
@@ -178,14 +224,24 @@ function paintBoard(){
     '<p class="boardNote">分段仅筛选名单，均值沿用所选月份、部门和考核人的样本。'+(withDept<all.length?'有 '+(all.length-withDept)+' 人部门待核实，仅列入全部部门。':'')+'</p></div>';
   bind('boardPeriod',()=>periodImport());
   bind('efficiencyOpen',()=>efficiencyDialog());
-  $('boardMonth').onchange=e=>{boardFilter.band='';boardFilter.roster='auto';changeMonth(e.target.value)};
+  if($('boardBasis'))$('boardBasis').onchange=e=>{boardFilter.basis=e.target.value;boardFilter.band='';paintBoard()};
+  $('boardMonth').onchange=e=>{boardFilter.basis='';boardFilter.band='';boardFilter.roster='auto';changeMonth(e.target.value)};
   for(const [id,k] of [['boardDepartment','department'],['boardOwner','owner'],['boardMetric','metric']]){
     $(id).onchange=e=>{
+      if(k!=='metric')boardFilter.basis='';
       boardFilter[k]=e.target.selectedOptions[0].hasAttribute('data-unassigned')?null:e.target.value;
       if(k!=='metric')boardFilter.band='';
       paintBoard();$(id).focus({preventScroll:true});
     };
   }
+  for(const el of live.querySelectorAll('[data-board-period]'))el.onclick=async()=>{
+    const m=el.dataset.boardPeriod;
+    boardFilter.basis=boardFilter.owner=boardFilter.department=boardFilter.band='';
+    boardFilter.roster='auto';
+    if(m===boardFilter.month)paintBoard();
+    else await changeMonth(m);
+    if(boardFilter.month===m)live.querySelector('[data-board-period][aria-current=true]')?.focus({preventScroll:true});
+  };
   bind('boardReload',()=>openHR('dashboard'));
   bind('clearBand',()=>{boardFilter.band='';paintBoard();$('boardMetric').focus({preventScroll:true})});
   bind('allOwners',()=>{boardFilter.owner=boardFilter.band='';paintBoard();$('boardOwner').focus({preventScroll:true})});
@@ -237,19 +293,27 @@ function metricCard(r,key){
     '<span>实际达成<b>'+metricPercent(x.raw)+'</b></span><span>计分进度<b>'+metricPercent(x.progress)+'</b></span></span>'+
     targetPlot(x,key)+'</button>';
 }
-function monthlyTrend(p){
-  const months=analyticsMonths.filter(m=>visibleDuring(p,m)).map(m=>({m,score:boardRows(m).find(r=>r.p.employee===p.employee)?.score??null}));
-  const valid=months.filter(x=>x.score!=null);
-  let text='单月有分，暂无可比月份';
-  if(valid.length===0)text='暂无月度得分';
-  if(valid.length===2){
-    const delta=Number(metricFixed(valid[1].score-valid[0].score));
-    text=delta===0?'与上月持平':(delta>0?'较上月上升 ':'较上月下降 ')+metricFixed(Math.abs(delta))+' 分';
-  }
+function monthComparison(p,m){
+  const previous=analyticsMonths[analyticsMonths.indexOf(m)-1];
+  if(!previous||!visibleDuring(p,previous)||!visibleDuring(p,m))return {reason:'暂无可比上月'};
+  const old=reviewAt(p,previous), now=reviewAt(p,m);
+  if(measureNumber(now?.score)==null)return {reason:'本月暂无有效得分'};
+  const reason=comparisonLimit(old,now);
+  if(reason)return {reason};
+  return {previous,old,delta:Number(metricFixed(Number(now.score)-Number(old.score)))};
+}
+function monthlyTrend(p,m){
+  const months=analyticsMonths.filter(t=>t<=m&&visibleDuring(p,t)).map(t=>{
+    const r=reviewAt(p,t), score=measureNumber(r?.score);
+    const invalid=score>100||measurement(r,'sales').invalid||measurement(r,'pay').invalid;
+    return {m:t,score:invalid?null:score,stage:r?.disputed?'反馈待核实':stageName(r?.stage)};
+  });
+  const {delta,reason}=monthComparison(p,m);
+  const text=reason||(delta===0?'与上月持平':(delta>0?'较上月上升 ':'较上月下降 ')+metricFixed(Math.abs(delta))+' 分');
   return '<div class="pvTrend"><span>月度变化</span><b>'+text+'</b></div><div class="trendRows">'+months.map(x=>{
-    const label=Number(x.m.slice(5))+' 月';
+    const label=x.m;
     if(x.score==null)return '<div class="trendRow"><span>'+label+'</span><span class="dim">暂无分数</span><span>—</span></div>';
-    return '<button type="button" class="trendRow" data-metric="score" data-period="'+x.m+'"><span>'+label+'</span><progress max="100" value="'+x.score+'"></progress><b>'+metricFixed(x.score)+' ›</b></button>';
+    return '<button type="button" class="trendRow" title="'+x.stage+'" data-metric="score" data-period="'+x.m+'"><span>'+label+'</span><progress max="100" value="'+x.score+'"></progress><b>'+metricFixed(x.score)+' ›</b></button>';
   }).join('')+'</div>';
 }
 function personInsights(p,m){
@@ -261,9 +325,10 @@ function personInsights(p,m){
   const loaded=hasRoster(m);
   const mode=!loaded||(subset&&boardFilter.roster==='all')?'all':
     own.eligible===true?'auto':own.eligible===false?'outside':'all';
-  const rows=rosterRows(subset?analyticsScope(all):all,mode,loaded).filter(x=>x.score!=null);
+  const rows=rosterRows(subset?analyticsScope(all):all,mode,loaded).filter(x=>x.score!=null&&
+    (!r||evaluationBasis(reviewAt(x.p,m))===evaluationBasis(r)));
   const area=subset?[boardFilter.department,boardFilter.owner??'考核人待核实'].filter(Boolean).join(' · '):'';
-  const scope=(area||'当前可见范围')+' · '+(loaded?rosterNames[mode]:'在职样本');
+  const scope=(area||'当前可见范围')+' · '+(loaded?rosterNames[mode]:'在职样本')+(r?' · 同方案':'');
   const title='<div class="pvTop"><b>个人对比</b><span>'+esc(m)+' · '+stageName(own.stage)+'</span></div>';
   const lines=[['score','得分',''],['sales','销售','%'],['pay','回款','%']].map(([key,label,unit])=>{
     const group=rows.filter(x=>x[key]!=null);
@@ -283,11 +348,11 @@ function personInsights(p,m){
     const gap=rows.length===1?'仅本人有分，暂无其他员工可比。':!delta?'个人得分与均值持平。':
       '个人得分'+(delta>0?'高于':'低于')+'均值 '+metricFixed(Math.abs(delta))+' 分。';
     compare='<div class="pvItem pvLegend"><span>0–100 · 点击查依据</span><span class="pvMe">本人</span><span class="pvMean">月均</span></div>'+
-      lines.map(x=>x.html).join('')+'<p>'+gap+'</p><small>'+esc(scope)+' · 有效人数含本人<br>'+counts+'。销售和回款按计分进度对比。</small>';
+      lines.map(x=>x.html).join('')+'<p>'+gap+'</p><small>'+esc(scope)+' · 有效人数含本人<br>'+counts+(r?.kind==='external'?'。仅对比同名岗位方案。':'。销售和回款按计分进度对比。')+'</small>';
   }
   return '<section class="analyticsPerson" data-person-id="'+esc(p.employee)+'" data-month="'+esc(m)+'">'+
-    '<section class="personalViz" aria-label="个人月度绩效对比">'+title+compare+monthlyTrend(own.p)+'</section>'+
-    (r?'<div class="metricCards">'+metricCard(r,'sales')+metricCard(r,'pay')+'</div>'+
+    '<section class="personalViz" aria-label="个人月度绩效对比">'+title+compare+monthlyTrend(own.p,m)+'</section>'+
+    (r?.kind==='external'?'<button type="button" class="link metricAudit" data-metric="score">查看岗位原表依据及复核记录 ›</button>':r?'<div class="metricCards">'+metricCard(r,'sales')+metricCard(r,'pay')+'</div>'+
       '<button type="button" class="link metricAudit" data-metric="score">查看计分规则、版本和复核记录 ›</button>':'')+'</section>';
 }
 function metricDetail(p,m,metric){
@@ -305,7 +370,7 @@ function metricDetail(p,m,metric){
   const timeline=[...pastSheet,...history].sort((a,b)=>String(a.updated||a.at||'').localeCompare(String(b.updated||b.at||'')));
   timeline.push(r);
   const sourceFor=v=>v.source||(v.salesRow?'月度经营第 '+v.salesRow+' 行 · 人员映射第 '+v.peopleRow+' 行':'');
-  const details=(metric==='score'?['sales','pay']:[metric]).map(k=>{
+  const details=r.kind==='external'?'':(metric==='score'?['sales','pay']:[metric]).map(k=>{
     const x=measurement(r,k),w=k==='sales'?70:30;
     return '<div class="metricProof"><h3>'+(k==='sales'?'销售':'回款')+' · '+w+'%</h3>'+
       pair('目标 / 实绩',metricAmount(x.target)+' / '+metricAmount(x.actual))+
@@ -337,7 +402,7 @@ function metricDetail(p,m,metric){
     pair('演示方案',r.rule||last?.rule||'销售 70% · 回款 30% · 原版本未记录')+
     pair('方案生效',r.effective||'生效日未记录')+
     (r.publishedAt?pair('本版发布时间',r.publishedAt):'')+'</div>'+
-    '<p class="metricRule">实绩 ÷ 目标为实际达成率，计分进度最高 100%。按销售 70%、回款 30% 加权，最终分取已保存的考评结果。</p>'+
+    (r.kind==='external'?'<p class="metricRule">按原岗位百分制考评表登记，不推算销售或回款进度。</p>':'<p class="metricRule">实绩 ÷ 目标为实际达成率，计分进度最高 100%。按销售 70%、回款 30% 加权，最终分取已保存的考评结果。</p>')+
     details+warning+'<h3>版本与复核记录</h3>'+records+(publications?'<h3>历史发布记录</h3>'+publications:'')+'</section>');
 }
 document.addEventListener('click',event=>{

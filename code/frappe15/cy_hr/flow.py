@@ -2,8 +2,9 @@
 import frappe
 from workbench_actions import COMPANY, STAFF
 from .api import scope,snapshot
+from .calendar_scope import MONTHS
 from .records import entries,require,transaction
-from . import hire,performance,archive,career,release,access,roster
+from . import hire,performance,archive,career,release,access,roster,staffing,development,incentives,moves,feedback,followup,audit
 
 def state():
     candidates=hire.list_candidates()
@@ -26,12 +27,32 @@ def state():
     allowed={p['employee'] for p in people}
     reviews=[r for r in entries('review') if r['employee'] in allowed]
     career.enrich(people)
+    moves.enrich(people)
     release.enrich(people,reviews)
     versions=roster.enrich(people)
-    return dict(candidates=candidates,people=people,reviews=reviews,rosterVersions=versions,rosterMonths=sorted(versions))
+    current=dict(candidates=candidates,people=people,reviews=reviews,rosterVersions=versions,rosterMonths=sorted(versions))
+    current['_feedback']=feedback.attach(current)
+    return current
 
-def present(view,result=None):
-    current=access.present(state(),view,result)
+def modules_for(raw,view):
+    return dict(audit=audit.project(view),staffing=staffing.project(raw,view),development=development.project(raw,view),
+                incentives=incentives.project(raw,view),pay=incentives.project_pay(raw,view),moves=moves.project(raw,view))
+
+def present(view,result=None,changed=False):
+    raw=state()
+    modules={}
+    if view['role'] in ('hr','boss'):
+        # Compute the safe aggregates before access.present removes HR-only source fields.
+        modules=modules_for(raw,view)
+        source=followup.topics(raw,modules,view['month'],raw['_feedback'])
+        if changed:
+            followup.reopen(source,view['month'])
+        modules['work']=followup.project(source,view['month'])
+        modules['recruitment']=staffing.recruitment(raw,view['month'])
+    messages=feedback.visible(raw.pop('_feedback'),view)
+    if messages: modules['feedback']=messages
+    current=access.present(raw,view,result)
+    current.update(modules)
     if view['role']=='hr':
         current['rosterHistory']=roster.history()
     return current
@@ -55,15 +76,51 @@ def run(payload):
         frappe.flags.mute_emails=True
         if action in ('roster_preview','roster_confirm'):
             return roster.handle(action,data,state()['people'])
-        if action in ('period_preview','period_confirm'):
+        if action.startswith('staffing_'):
+            result=staffing.act(data,state(),view)
+        elif action.startswith('dev_') or action in ('coach_plan','coach_finish','probation_visit'):
+            result=development.act(data,state(),view)
+        elif action.startswith('pay_') or action in ('incentive_save','incentive_confirm'):
+            result=incentives.act(data,state(),view)
+        elif action in ('audit_import','audit_answer'):
+            result=audit.act(data,view)
+        elif action=='org_fill':
+            result=moves.fill_department(data,state(),view)
+        elif action in ('move_open','move_confirm','move_cancel'):
+            result=moves.act(data,state(),view)
+        elif action in ('result_ack','result_question','result_answer'):
+            result=feedback.act(data,state(),view)
+            if action=='result_question':
+                raw=state()
+                boss=dict(role='boss',month=view['month'])
+                source=followup.topics(raw,modules_for(raw,boss),view['month'],raw['_feedback'])
+                followup.reopen(source,view['month'])
+        elif action in ('work_assign','work_claim','work_report','work_close'):
+            raw=state()
+            source=followup.topics(raw,modules_for(raw,view),view['month'],raw['_feedback'])
+            result=followup.act(data,source,view)
+        elif action in ('period_preview','period_confirm'):
             result=archive.periods(data,state()['people'],action=='period_confirm')
             if action=='period_preview':return result
         elif action in ('apply','screen','interview','questions','offer','reject','onboard'):
             require(not frappe.db.exists('Webhook',{'enabled':1}),'启用了外发接口，演示办理已停止')
+            plan=None
+            if action in ('offer','onboard'):
+                current=state()
+                c=next((row for row in current['candidates'] if row['id']==data.get('id')),None)
+                require(c,'未找到该候选人，请刷新')
+                plan=staffing.check_slot(c,current,action,data.get('joined'),view['month'])
             result=hire.act(data)
+            if action=='onboard' and plan:
+                # Keep the native employee and effective position in the same transaction.
+                career.change(dict(employee=result['employee'],month=plan['month'],department=plan['department'],
+                    role=plan['role'],reference='招聘申请 '+plan['requestRef']), result)
         else:
             current=state()
             person=access.member(current,view,data)
+            month=data.get('month',view['month'])
+            if action=='training': month=str(data.get('day') or '')[:7]
+            require(not person.get('exitMonth') or month<person['exitMonth'],'员工当月已经离岗')
             if action=='position':
                 result=career.change(data,person)
             elif action=='training':
@@ -72,13 +129,15 @@ def run(payload):
                 result=performance.assign(data,person)
             elif action in ('publish','summary') or (action=='review' and person['legacy'] and data.get('month')=='2026-11'):
                 result=release.decide(data,person,current['reviews'],view)
-            elif action in ('plan','score','review'):
-                require(not person['legacy'] or data.get('month')=='2026-12','原有员工 11 月请使用表格复核')
+            elif action in ('plan','score','review','position_result','weighted_result'):
+                require(not person['legacy'] or data.get('month') in MONTHS[1:],'原有员工 11 月请使用表格复核')
                 person['owner']=performance.owner_at(person,data.get('month'))
+                if any(r.get('transferred') and r['month']<=month for r in person['positions']):
+                    person['role']=max((r for r in person['positions'] if r['month']<=month),key=lambda r:r['month'])['role']
                 data['_reviewer']=view['subject'] if view['role']=='manager' else 'HR（演示）'
                 result=performance.act(data,person)
             else:
                 raise ValueError('无法识别这项操作')
-        return present(view,result)
+        return present(view,result,changed=True)
     except ValueError as e:
         frappe.throw(str(e))

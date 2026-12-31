@@ -1,8 +1,12 @@
 'use strict';
 // The switcher requests a server-scoped view, not a production sign-in.
+function monthEnd(month){
+  const [y,m]=month.split('-').map(Number);
+  return month+'-'+new Date(Date.UTC(y,m,0)).getUTCDate();
+}
 const roleView={role:'hr',subject:'',month:'2026-12'};
 let keepWork=false,viewToken='',activeBatch='',detailFrom='dashboard',deskFilter='',deskOwner='',switching=false;
-const roleNames={hr:'人事工作台',manager:'团队待办',boss:'考评进度',employee:'我的档案'};
+const roleNames={hr:'人事工作台',manager:'团队待办',boss:'人力总览',employee:'我的档案'};
 const permitted=id=>id==='desk'||roleView.role==='hr'||(roleView.role!=='employee'&&['dashboard','reviews','employees'].includes(id));
 const demoFetch=(url,opts)=>fetch(url,{...opts,headers:{...opts.headers,'X-View':viewToken}});
 const defaultPeriod=p=>p.visibleMonths&&!p.visibleMonths.includes(roleView.month)?p.visibleMonths.at(-1):
@@ -57,13 +61,14 @@ async function activate(view,dest,key){
     if(keepWork)rememberBatch(true);
     if(changed||roleView.month!==view.month){
       boardFilter.roster='auto';
-      boardFilter.band=deskFilter=deskOwner='';
+      boardFilter.basis=boardFilter.band=deskFilter=deskOwner='';
     }
     Object.assign(roleView,view);
     try{sessionStorage.setItem('hr.view',JSON.stringify(view))}catch{}
     boardFilter.month=view.month;
     $('viewRole').title=roleNames[view.role]+(view.subject?' · '+view.subject:'');
     if(changed){
+      deskModule='';
       boardFilter.owner=boardFilter.department='';
       chosen={};detailFrom='desk';
       $('body').replaceChildren();
@@ -132,15 +137,16 @@ function deskHeader(){
   const {role,subject,month}=roleView;
   const custom=role==='manager'||role==='employee';
   const label=role==='manager'?'考核人':'工号';
-  const help=role==='manager'?'仅显示本月由你考核的在职员工':role==='employee'?'仅显示本人的资料和已发布结果':role==='hr'?'集中处理招聘、档案与本期月考':hasRoster(month)?'按已确认的应考名单跟进本期进度':'按当期在职样本跟进考评，尚未导入应考名单';
+  const help=role==='manager'?'仅显示本月由你考核的在职员工':role==='employee'?'仅显示本人的资料和已发布结果':role==='hr'?'沿用原申请与员工档案，跟进本月人事事项':'人员配置、业务进展与需要跟进的事项';
   return '<div class="page-head deskHead"><div><div class="eyebrow">'+help+'</div><h1>'+roleNames[role]+'</h1></div>'+
     '<div class="actions">'+(custom?'<form id="subjectForm"><label>'+label+'<input id="subject" '+(role==='manager'?'list="owners"':'')+' value="'+esc(subject)+'" maxlength="32" required></label><button>切换</button>'+(role==='manager'?'<datalist id="owners"><option>周岑</option><option>杨澄</option><option>韩一</option></datalist>':'')+'</form>':'')+
-    '<label>考核月<select id="deskMonth">'+analyticsMonths.map(m=>'<option value="'+m+'" '+(m===month?'selected':'')+'>2026 年 '+Number(m.slice(5))+' 月</option>').join('')+'</select></label>'+
-    (role==='hr'?btn('manageRoster','应考名单'):'')+btn('deskReload','刷新')+'</div></div>';
+    '<label>工作月份<select id="deskMonth">'+analyticsMonths.map(m=>'<option value="'+m+'" '+(m===month?'selected':'')+'>'+m.slice(0,4)+' 年 '+Number(m.slice(5))+' 月</option>').join('')+'</select></label>'+
+    (role==='hr'?btn('manageRoster','应考名单'):role==='boss'?btn('monthlyBrief','月度简报'):'')+btn('deskReload','刷新')+'</div></div>';
 }
 function bindDesk(){
   $('deskMonth').onchange=e=>changeMonth(e.target.value);
   bind('manageRoster',()=>openRoster());
+  bind('monthlyBrief',()=>showBrief());
   bind('deskReload',()=>openHR('desk'));
   if($('subjectForm'))$('subjectForm').onsubmit=e=>{
     e.preventDefault();
@@ -149,7 +155,7 @@ function bindDesk(){
   };
   bind('timeStudy',()=>efficiencyDialog());
   bind('goBoard',()=>{
-    boardFilter.owner=boardFilter.department=boardFilter.band='';
+    boardFilter.basis=boardFilter.owner=boardFilter.department=boardFilter.band='';
     boardFilter.roster='auto';
     openHR('dashboard');
   });
@@ -159,7 +165,7 @@ function personalDesk(){
   if(!p)return '<div class="panel empty busy">该工号没有可见档案，请核对演示工号。</div>';
   const item=p.results.find(x=>x.month===m),ver=item?.published&&item.versions.at(-1);
   const status=ver?'已发布':item?'未发布':'本月未入职';
-  const metrics=ver?['sales','pay'].map((k,i)=>'<div>'+pair(i?'回款计分进度':'销售计分进度',ver.rates[i]+'%')+
+  const metrics=ver?.rates?.length===2?['sales','pay'].map((k,i)=>'<div>'+pair(i?'回款计分进度':'销售计分进度',ver.rates[i]+'%')+
     '<progress class="track" max="100" value="'+Number(ver.rates[i])+'"></progress>'+
     '<small>实际 '+money(ver[k+'Actual'])+' / 目标 '+money(ver[k+'Target'])+' 元</small></div>').join(''):'';
   return '<div class="deskGrid selfGrid"><section class="panel deskBox">'+staff({name:p.name,emp:p.number,key:0})+
@@ -168,7 +174,7 @@ function personalDesk(){
     '<section class="panel deskBox"><div class="row"><h3>'+esc(m)+' 月考</h3>'+(ver?tag('published'):tag(status))+'</div>'+
     (ver?'<div class="score big"><strong>'+esc(ver.score)+'</strong><small> / 100 分</small></div>'+metrics+'<p>'+esc(ver.rule)+'</p>':
     '<p class="explain">'+(item?'本月暂无新发布结果。发布后可在这里查看。':'入职后的考评才会显示在这里。')+'</p>')+
-    (item?.versions.length?publishedList(item.versions):'')+'</section></div>';
+    (ver?window.receiptPanel?.(p,ver)||'':'')+(item?.versions.length?publishedList(item.versions):'')+'</section></div>';
 }
 const deskStages=[
   ['new','待定目标','#8aabb7'],['planned','待录实绩','#728ccc'],['draft','原有草稿','#bd7e44'],
@@ -207,13 +213,13 @@ function deskCases(){
   const rows=boardRows(month,'auto');
   const records=rows.map(({p,owner,stage})=>{
     const r=reviewAt(p,month);
-    const next={new:'核定目标',planned:'等待 HR 补录实绩',draft:r?.source?'核实表格来源':'待 HR 同步源表',scored:'核对指标并复核',reviewed:'复核完成，待 HR 发布',published:'本人已可见'};
+    const next={new:usesOriginalForm(p,month)?'待登记岗位考评':'核定目标',planned:'等待 HR 补录实绩',draft:r?.source?'核实表格来源':'待 HR 同步源表',scored:'核对指标并复核',reviewed:'复核完成，待 HR 发布',published:'本人已可见'};
     return {stage,name:p.name,number:p.number,owner,desc:next[stage]||'核实原始依据',dest:'reviews',key:p.employee};
   });
   const steps=records.some(x=>x.stage==='missing')?[...deskStages,['missing','待核实','#e47b59']]:deskStages;
   const categories=steps.map(([id,title])=>({id,title,items:records.filter(x=>x.stage===id)}));
   if(role==='hr'){
-    const open=flowState.candidates.filter(c=>!['hired','rejected'].includes(c.stage));
+    const open=flowState.candidates.filter(c=>!c.requestClosed&&!['hired','rejected'].includes(c.stage));
     for(const [id,title,stages] of [['screen','初筛与面试',['applied','screened']],['hire','录用与入职',['interviewed','offered']]]){
       categories.push({id,title,items:open.filter(x=>stages.includes(x.stage)).map(c=>({
         name:c.name,number:c.requestRef||c.source,desc:phases[c.stage],owner:'招聘经办',dest:'hiring',key:c.id
@@ -227,8 +233,13 @@ function deskCases(){
   return {rows,records,categories,steps};
 }
 function paintDesk(){
-  if(roleView.role==='employee'){live.innerHTML=deskHeader()+personalDesk();bindDesk();return}
+  if(roleView.role==='employee'){live.innerHTML=deskHeader()+personalDesk();bindDesk();window.bindReceipt?.();return}
   const {rows,records,categories,steps}=deskCases();
+  const hub=hubOverview(rows);
+  if(hasModules()&&deskModule&&deskModule!=='performance'){
+    live.innerHTML=deskHeader()+hub;
+    bindDesk();bindHub();return;
+  }
   const hr=roleView.role==='hr',manager=roleView.role==='manager';
   const states=categories.slice(0,steps.length);
   const people=rows.length;
@@ -261,7 +272,7 @@ function paintDesk(){
   const queue='<section class="panel taskQueue"><div class="row"><h3 id="queueTitle" tabindex="-1">'+current.title+'<span> '+entries.length+' '+(isPeople?'人':'条')+'</span></h3>'+ownerControl+reset+'</div>'+
     '<div class="taskRows">'+(entries.map((x,i)=>'<button data-task="'+i+'">'+staff({key:i,name:x.name,emp:x.number})+'<span>'+esc(x.owner)+'</span><strong class="'+(x.dest==='home'?'taskFlag':x.dest==='hiring'?'taskHire':'taskReview')+'">'+esc(x.desc)+(current===pending?'<small>'+esc(x.dest==='home'?data.month+' · 月报':x.group)+'</small>':'')+'</strong>'+svg('next',16)+'</button>').join('')||
     '<p class="empty">'+(manager&&!people?(loaded?'本月应考名单中没有你负责的员工，可在看板查看全部在职。':'该考核人本月没有可见的在职员工。请核对姓名或切换月份。'):'当前条件下暂无记录，可切换分类或月份。')+'</p>')+'</div></section>';
-  live.innerHTML=deskHeader()+'<div class="deskGrid"><div class="deskStack">'+chart+secondary+'</div>'+queue+'</div>';
+  live.innerHTML=deskHeader()+hub+'<div class="deskGrid"><div class="deskStack">'+chart+secondary+'</div>'+queue+'</div>';
   live.querySelectorAll('.stageStrip button').forEach(b=>b.style.flex=String(states.find(x=>x.id===b.dataset.desk).items.length));
   function select(id,owner=''){
     deskFilter=id;deskOwner=owner;paintDesk();
@@ -289,5 +300,5 @@ function paintDesk(){
     if(x.check)toast('请核对本月人员映射，尚未找到工号 '+x.number);
     if(innerWidth<=910)$('archive')?.scrollIntoView({block:'start'});
   };
-  bindDesk();
+  bindDesk();bindHub();
 }

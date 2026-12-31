@@ -4,7 +4,7 @@
 function openRoster(){
   if(roleView.role!=='hr'||!flowState||sending)return;
   const month=roleView.month, version=flowState.rosterVersions?.[month]||0;
-  const active=flowState.people.filter(p=>p.joined&&p.joined.slice(0,7)<=month);
+  const active=flowState.people.filter(p=>p.joined&&p.joined.slice(0,7)<=month&&(!p.exitMonth||month<p.exitMonth));
   const history=flowState.rosterHistory?.[month]||[];
   const currentFile=history.find(rec=>rec.version===version);
   const previous=history.filter(rec=>rec.version<version);

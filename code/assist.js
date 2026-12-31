@@ -237,13 +237,11 @@ function summaryPanel(p,m){
   if(!r.source)missing.push('来源凭据');
   const scored=has(r.score);
   body+=detail('score',scored?'总分　'+Number(r.score).toFixed(2)+' 分':'总分　暂未计分');
-  if(m==='2026-12'&&scored&&String(p.joined||'').slice(0,7)<m){
-    const prev=reviewAt(p,'2026-11');
-    if(has(prev?.score)){
-      const delta=Number((Number(r.score)-Number(prev.score)).toFixed(2));
-      body+=detail('score','对照 11 月'+(prev.version?'第 '+prev.version+' 版':'记录')+'（'+Number(prev.score).toFixed(2)+
-          ' 分），本月'+(delta===0?'持平':(delta>0?'高 ':'低 ')+fmt(Math.abs(delta))+' 分'),'2026-11');
-    }
+  if(scored){
+    const {previous,old,delta,reason}=monthComparison(p,m);
+    if(reason)body+='<p class="asHint">月度对比 · '+esc(reason)+'</p>';
+    else body+=detail('score','对照 '+previous+(old.version?' 第 '+old.version+' 版':' 记录')+'（'+Number(old.score).toFixed(2)+
+      ' 分），本月'+(delta===0?'持平':(delta>0?'高 ':'低 ')+fmt(Math.abs(delta))+' 分'),previous);
   }
   const summary=r.summary;
   const stale=summary&&(summary.stale||String(summary.version)!==String(r.version));

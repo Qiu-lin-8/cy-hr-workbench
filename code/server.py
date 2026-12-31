@@ -1,5 +1,6 @@
 """仅绑定回环地址。显式确认后可写入专属演示站点考评草稿。"""
 import frappe_client, period_import, roster
+from frappe15.cy_hr.calendar_scope import MONTHS
 import json, sys, secrets, webbrowser, threading
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from collections import OrderedDict
@@ -11,13 +12,16 @@ XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 samples={'/compare.xlsx':comparison_example(),'/sample.xlsx':example(),'/fixed.xlsx':example(True),'/periods.xlsx':period_import.example()}
 assets={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}
 assets.update({'/flow.js':('flow.js','text/javascript'),'/flow.css':('flow.css','text/css')})
-for part in ('archive','efficiency','evidence','growth','assist','analytics','desk','roster','compare','worksheet'):
+for part in ('archive','efficiency','evidence','growth','assist','analytics','desk','roster','compare','worksheet','staffing','incentives','development','hub','bonus_sheet','operations'):
     assets['/'+part+'.js']=(part+'.js','text/javascript')
     assets['/'+part+'.css']=(part+'.css','text/css')
+# Brand artwork stays local to this customer's installation.
+BRAND=ROOT/'assets'/'SUPOR-logo-orange.png'
 views=OrderedDict()
 sessions=OrderedDict()
 previews=OrderedDict()
 rosters=OrderedDict()
+audit_previews=OrderedDict()
 lock=threading.Lock()
 
 class App(BaseHTTPRequestHandler):
@@ -40,14 +44,22 @@ class App(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         if not self.check(): return self.send_error(403)
+        if self.path=='/supor.png' and BRAND.is_file():
+            return self.output(BRAND.read_bytes(),'image/png')
         if self.path in assets:
             path,kind=assets[self.path]
-            return self.output((HERE/path).read_bytes(),kind)
-        if self.path=='/roster-template':
+            raw=(HERE/path).read_bytes()
+            if self.path=='/' and BRAND.is_file():
+                raw=raw.replace(b'<!--region-logo-->',b'<img src="/supor.png" alt="SUPOR" width="136">')
+            return self.output(raw,kind)
+        if self.path in ('/roster-template','/bonus-template'):
             with lock:
                 view,_=views.get(self.headers.get('X-View',''),(None,None))
             if not view or view['role']!='hr':
                 return self.output({'message':'请先选择 HR 演示视角'},status=403)
+            if self.path=='/bonus-template':
+                import bonus_sheet
+                return self.output(bonus_sheet.example(),XLSX,filename='incentive-example.xlsx')
             return self.output(roster.template(view['month']),XLSX,filename='roster-'+view['month']+'.xlsx')
         if self.path in samples:
             return self.output(samples[self.path],XLSX,filename=self.path[1:])
@@ -67,7 +79,7 @@ class App(BaseHTTPRequestHandler):
             if self.path=='/view':
                 if n>1024:raise ValueError('请选择有效演示视角')
                 v=json.loads(payload)
-                if not isinstance(v,dict) or v.get('role') not in ('hr','manager','boss','employee') or v.get('month') not in ('2026-11','2026-12'):
+                if not isinstance(v,dict) or v.get('role') not in ('hr','manager','boss','employee') or v.get('month') not in MONTHS:
                     raise ValueError('请选择有效演示视角及月份')
                 subject=v.get('subject','')
                 if not isinstance(subject,str) or len(subject)>32 or (v['role'] in ('manager','employee') and not subject.strip()):
@@ -85,10 +97,30 @@ class App(BaseHTTPRequestHandler):
                 return self.output({'message':'视角已失效，请刷新后重试'},status=403)
             if self.path!='/flow' and view['role']!='hr':
                 return self.output({'message':'此操作仅限 HR 演示视角'},status=403)
+            if self.path=='/bonus-check':
+                import bonus_sheet
+                checked=bonus_sheet.inspect(payload)
+                ticket=secrets.token_urlsafe(24)
+                filtered=bonus_sheet.checklist(checked)
+                with lock:
+                    audit_previews[group]=(ticket,token,filtered)
+                    if len(audit_previews)>12:audit_previews.popitem(last=False)
+                return self.output(dict(checked,ticket=ticket,flagged=len(filtered['rows'])))
+            if self.path=='/bonus-register':
+                d=json.loads(payload)
+                with lock:
+                    prior=audit_previews.get(group)
+                    if not isinstance(d,dict) or not prior or prior[:2]!=(d.get('ticket'),token) or token not in views:
+                        raise ValueError('原表预览已过期，请重新选择文件')
+                result=frappe_client.call('flow',dict(action='audit_import',_view=view,month=d.get('month'),
+                    ref=d.get('ref'),version=d.get('version'),confirmed=d.get('confirmed'),replace=d.get('replace'),**prior[2]))
+                with lock:
+                    if audit_previews.get(group)==prior:audit_previews.pop(group)
+                return self.output(result)
             if self.path=='/flow':
                 if n>32768: raise ValueError('本次输入内容过长')
                 data=json.loads(payload)
-                if not isinstance(data,dict) or str(data.get('action','')).startswith(('period_','roster_')):
+                if not isinstance(data,dict) or str(data.get('action','')).startswith(('period_','roster_','audit_import')):
                     raise ValueError('请检查操作参数或通过界面导入已审结果')
                 data['_view']=view
                 return self.output(frappe_client.call('flow',data))

@@ -71,6 +71,7 @@ def handle(action, data, people):
         person = matched[0]
         require(person['name'] and item.get('name') == person['name'], label+'姓名与工号对应的档案不符')
         require(person.get('joined') and person['joined'][:7] <= month, label+'考核月早于入职或缺少入职日期')
+        require(not person.get('exitMonth') or month < person['exitMonth'], label+'该员工本月已离岗')
         owner = owner_at(person, month)
         require(owner and item.get('owner') == owner, label+'考核人与当月考核关系不符，请核对生效月份')
         rows.append(dict(row=pos, employee=person['employee'], number=number, name=person['name'], owner=owner))
@@ -80,7 +81,8 @@ def handle(action, data, people):
     changed = old != new
     outside = [dict(number=p['number'], name=p['name'], owner=owner_at(p, month),
                     removed=p['employee'] in old) for p in people
-               if p.get('joined') and p['joined'][:7] <= month and p['employee'] not in new]
+               if p.get('joined') and p['joined'][:7] <= month and p['employee'] not in new
+               and (not p.get('exitMonth') or month < p['exitMonth'])]
     if action == 'roster_confirm' and changed:
         version += 1
         put('roster', f'{month}|{version:06d}', dict(month=month, version=version, rows=rows,

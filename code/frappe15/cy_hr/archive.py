@@ -1,6 +1,7 @@
 """Reviewed results are independent records. Never derive them from monthly drafts."""
 import re
 from datetime import date
+from .calendar_scope import MONTHS
 import frappe
 from .records import entries, require, stamp, text, put
 
@@ -46,7 +47,8 @@ def training(data, person):
         day=date.fromisoformat(text(data,'day','培训日期',10)).isoformat()
     except ValueError:
         raise ValueError('请填写有效培训日期') from None
-    require(max(person['joined'],'2026-01-01')<=day<='2026-12-31','培训日期须在入职后或当日，限 2026 年')
+    require(max(person['joined'],'2026-01-01')<=day and day[:7]<=MONTHS[-1],
+            f'培训日期须在入职后或当日，限 2026-01 至 {MONTHS[-1]}')
     course=text(data,'course','培训课程',60)
     note=text(data,'note','培训记录',300)
     for old in person['training']:

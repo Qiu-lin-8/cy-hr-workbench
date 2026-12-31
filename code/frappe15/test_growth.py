@@ -42,6 +42,7 @@ def isolated_career(store):
 
     mocks = {
         'frappe': SimpleNamespace(session=SimpleNamespace(user='test-hr')),
+        'memory_hr.calendar_scope': SimpleNamespace(MONTHS=('2026-11','2026-12','2027-01','2027-02')),
         'memory_hr.hire': SimpleNamespace(lock=lock),
         'memory_hr.records': SimpleNamespace(
             require=require, text=text, stamp=lambda: '2026-12-31 12:00:00',
@@ -80,7 +81,7 @@ class Positions(unittest.TestCase):
 
     def test_block_invalid(self):
         for change in [dict(role=''), dict(department=' '), dict(reference=''), dict(month='2026-10'),
-                       dict(month='2027-01'), dict(employee=OTHER['employee'])]:
+                       dict(month='2027-03'), dict(employee=OTHER['employee'])]:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.career.change(dict(ACTION, **change), PERSON)
         with self.assertRaises(ValueError):
@@ -132,7 +133,7 @@ class ProfileUI(unittest.TestCase):
                 return flowState;
               }
             """)
-            for script in ('archive', 'growth'):
+            for script in ('analytics', 'archive', 'growth'):
                 page.add_script_tag(path=CODE / (script + '.js'))
             page.evaluate("""() => {
               window.showPerson=(role, i=0, month='2026-12')=>{
@@ -192,6 +193,16 @@ class ProfileUI(unittest.TestCase):
             expect(nov).to_contain_text('已发布')
             page.evaluate("seed[1].visibleMonths=['2026-12']; showPerson('manager', 1)")
             expect(nov).to_have_count(0)
+            page.evaluate("""() => {
+              Object.assign(seed[1], {visibleMonths:['2027-01','2027-02'],
+                positions:[{month:'2027-01', carried:true, department:'接手部门', role:'原岗位'}]});
+              showPerson('manager', 1, '2027-02')
+            }""")
+            expect(page.locator('.career')).to_contain_text('接手部门')
+            expect(page.locator('[data-career-action=position]')).to_have_count(0)
+            page.evaluate("showPerson('hr',0,'2027-01')")
+            expect(page.locator('[data-career-action=review][data-ref="2027-01"]')).to_have_count(1)
+            expect(page.locator('[data-career-action=review][data-ref="2027-02"]')).to_have_count(0)
             self.assertFalse(errors,errors)
             browser.close()
 
