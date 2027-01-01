@@ -1,7 +1,8 @@
 """Native goals and draft appraisals with versioned, human-reviewed monthly figures."""
 import re, calendar
 from decimal import Decimal, ROUND_HALF_UP
-import frappe
+from . import engine
+frappe = engine.provider()
 from workbench_actions import COMPANY,TEMPLATE,WEIGHTS
 from .hire import lock, ROLE
 from .calendar_scope import MONTHS

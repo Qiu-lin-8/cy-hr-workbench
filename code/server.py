@@ -25,6 +25,8 @@ audit_previews=OrderedDict()
 lock=threading.Lock()
 
 class App(BaseHTTPRequestHandler):
+    backend=frappe_client
+    standalone=False
     def log_message(self,*_):
         pass
     def check(self):
@@ -49,6 +51,8 @@ class App(BaseHTTPRequestHandler):
         if self.path in assets:
             path,kind=assets[self.path]
             raw=(HERE/path).read_bytes()
+            if self.path=='/' and self.standalone:
+                raw=raw.replace(b'<html ',b'<html data-mode="standalone" ',1)
             if self.path=='/' and BRAND.is_file():
                 raw=raw.replace(b'<!--region-logo-->',b'<img src="/supor.png" alt="SUPOR" width="136">')
             return self.output(raw,kind)
@@ -64,7 +68,7 @@ class App(BaseHTTPRequestHandler):
         if self.path in samples:
             return self.output(samples[self.path],XLSX,filename=self.path[1:])
         if self.path=='/health':
-            return self.output({'app':'hr065'})
+            return self.output({'app':'hr065','mode':'standalone'} if self.standalone else {'app':'hr065'})
         if self.path=='/favicon.ico':return self.output(b'','image/x-icon',204)
         self.send_error(404)
     def do_POST(self):
@@ -112,7 +116,7 @@ class App(BaseHTTPRequestHandler):
                     prior=audit_previews.get(group)
                     if not isinstance(d,dict) or not prior or prior[:2]!=(d.get('ticket'),token) or token not in views:
                         raise ValueError('原表预览已过期，请重新选择文件')
-                result=frappe_client.call('flow',dict(action='audit_import',_view=view,month=d.get('month'),
+                result=self.backend.call('flow',dict(action='audit_import',_view=view,month=d.get('month'),
                     ref=d.get('ref'),version=d.get('version'),confirmed=d.get('confirmed'),replace=d.get('replace'),**prior[2]))
                 with lock:
                     if audit_previews.get(group)==prior:audit_previews.pop(group)
@@ -123,12 +127,12 @@ class App(BaseHTTPRequestHandler):
                 if not isinstance(data,dict) or str(data.get('action','')).startswith(('period_','roster_','audit_import')):
                     raise ValueError('请检查操作参数或通过界面导入已审结果')
                 data['_view']=view
-                return self.output(frappe_client.call('flow',data))
+                return self.output(self.backend.call('flow',data))
             if self.path=='/roster-preview':
                 sheet=roster.parse(payload)
                 if sheet['month']!=view['month']:
                     raise ValueError('名单月份与工作台不同，请先切换至相应考核月')
-                checked=frappe_client.call('flow',dict(sheet,action='roster_preview',_view=view))
+                checked=self.backend.call('flow',dict(sheet,action='roster_preview',_view=view))
                 ticket=secrets.token_urlsafe(24)
                 with lock:
                     rosters[group]=(ticket,token,sheet,checked['version'])
@@ -142,14 +146,14 @@ class App(BaseHTTPRequestHandler):
                         or prior[1]!=token or prior[2]['month']!=view['month']):
                         raise ValueError('预览已失效，请重新核对应考名单')
                     _,_,sheet,version=rosters.pop(group)
-                return self.output(frappe_client.call('flow',dict(sheet,action='roster_confirm',expectedVersion=version,_view=view)))
+                return self.output(self.backend.call('flow',dict(sheet,action='roster_confirm',expectedVersion=version,_view=view)))
             if self.path=='/import-preview':
                 return self.output(dict(calculate(parse(payload),70),origin='本地导入'))
             if self.path=='/period-preview':
                 rows=period_import.parse(payload)
                 token=secrets.token_urlsafe(24)
                 ref='HR-'+secrets.token_hex(6).upper()
-                checked=frappe_client.call('flow',dict(action='period_preview',rows=rows,batch=ref,_view=view))
+                checked=self.backend.call('flow',dict(action='period_preview',rows=rows,batch=ref,_view=view))
                 with lock:
                     previews[group,token]=(rows,ref)
                     if len(previews)>8:previews.popitem(last=False)
@@ -160,13 +164,13 @@ class App(BaseHTTPRequestHandler):
                 if self.path=='/period-cancel':return self.output({'cancelled':True})
                 if not entry:raise ValueError('预览已失效，请重新选择文件')
                 rows,ref=entry
-                return self.output(frappe_client.call('flow',dict(action='period_confirm',rows=rows,batch=ref,_view=view)))
+                return self.output(self.backend.call('flow',dict(action='period_confirm',rows=rows,batch=ref,_view=view)))
             if self.path in ('/snapshot','/hiring'):
-                return self.output(frappe_client.call(self.path[1:]))
+                return self.output(self.backend.call(self.path[1:]))
             if self.path in ('/review-check','/review-many'):
                 # Fetch the current month scope at both selection and confirmation. Never hold the
                 # worksheet lock while waiting for the HR service.
-                state=frappe_client.call('flow',dict(action='read',_view=view)) if frappe_client.CRED.is_file() else {}
+                state=self.backend.call('flow',dict(action='read',_view=view)) if self.backend.configured() else {}
             with lock:
                 if token not in views:
                     raise ValueError('视角已变化，请重新打开工作台')
@@ -197,7 +201,7 @@ class App(BaseHTTPRequestHandler):
                             raise ValueError('应考名单已变化，请重新核对')
                         review_many(data,selection.get('keys'),scope['blocked'])
                     elif self.path=='/sync':
-                        frappe_client.sync(data,json.loads(payload))
+                        self.backend.sync(data,json.loads(payload))
                     elif self.path=='/weight':
                         new=calculate(source,json.loads(payload))
                         new['origin']=data['origin']

@@ -2,7 +2,8 @@
 import re
 from collections import Counter
 from datetime import date
-import frappe
+from . import engine
+frappe = engine.provider()
 from workbench_actions import STAFF,COMPANY
 from . import staffing
 from .records import entries,fetch,put,require,stamp,text
@@ -95,7 +96,10 @@ def create(data):
     return result
 
 def onboard(d,c,a):
-    from hrms.hr.doctype.job_offer.job_offer import make_employee
+    if engine.local is None:
+        from hrms.hr.doctype.job_offer.job_offer import make_employee
+    else:
+        make_employee = engine.local.make_employee
     offer=lock('Job Offer',c['offer'])
     require(offer.job_applicant==a.name and offer.designation==c['role'] and offer.docstatus==1 and offer.status=='Accepted' and
             a.status=='Accepted' and offer.company==COMPANY,'需先确认该候选人已接受录用')

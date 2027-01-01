@@ -1,26 +1,26 @@
-.career { margin:16px 0 0; padding:14px 16px 0; background:#f5f9f8; border:1px solid #e0ece7; border-radius:12px; font-size:13px; overflow-wrap:anywhere }
+.career { margin:16px 0 0; padding:14px 16px 0; background:var(--brand-soft); border:1px solid var(--line); border-radius:12px; font-size:13px; overflow-wrap:anywhere }
 .careerHead,.careerFoot { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap }
 .career dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:10px 0 14px }
 .career dt,.career small,.career p,.careerFoot { font-size:12px; color:#586e71 }
 .career dd { margin:3px 0 0; font-size:14px; font-weight:550 }
-#archive .career details { margin:0; padding:0; border-top:1px solid #dfeae6 }
-#archive .career summary { cursor:pointer; color:var(--green); font-weight:600; padding:12px 0; min-height:42px }
+#archive .career details { margin:0; padding:0; border-top:1px solid var(--line) }
+#archive .career summary { cursor:pointer; color:var(--brand-text); font-weight:600; padding:12px 0; min-height:42px }
 .career summary small { padding-left:5px; font-weight:400 }
 .career ol { padding:0; margin:0; list-style:none }
 .career li { position:relative; margin:0; padding:0 }
-.career li::before { content:''; position:absolute; top:0; bottom:0; left:5px; width:1px; background:#bdd6cf; pointer-events:none }
+.career li::before { content:''; position:absolute; top:0; bottom:0; left:5px; width:1px; background:var(--brand-line); pointer-events:none }
 .career li:first-child::before { top:20px }
 .career li:last-child::before { bottom:auto; height:20px }
 .career li:only-child::before { display:none }
-.career li::after { content:''; border:2px solid #288572; background:white; border-radius:50%; width:6px; height:6px; position:absolute; left:.5px; top:16px; pointer-events:none }
-#live .careerNode, #live .careerAction { border:0; background:transparent; border-radius:6px; color:var(--green); white-space:normal }
+.career li::after { content:''; border:2px solid var(--brand); background:white; border-radius:50%; width:6px; height:6px; position:absolute; left:.5px; top:16px; pointer-events:none }
+#live .careerNode, #live .careerAction { border:0; background:transparent; border-radius:6px; color:var(--brand-text); white-space:normal }
 #live .careerAction { font-size:13px; padding:5px 0; min-height:32px }
 #live .careerNode { width:100%; display:grid; grid-template-columns:104px minmax(0,1fr) 12px; gap:6px; text-align:left; align-items:start; padding:10px 2px 10px 19px; color:var(--ink); line-height:1.6; font-size:13px }
 .careerNode span:first-child { color:#526b6c; font-size:12px; line-height:1.8; font-variant-numeric:tabular-nums }
-.careerNode span:last-child { color:var(--green); align-self:center; font-size:19px }
+.careerNode span:last-child { color:var(--brand-text); align-self:center; font-size:19px }
 .careerNode small { display:block; line-height:1.55; font-weight:400 }
-#live .careerNode:hover,#live .careerAction:hover { background:#e8f2ee }
-.career :is(button,summary):focus-visible { outline:2px solid var(--green); outline-offset:1px }
+#live .careerNode:hover,#live .careerAction:hover { background:var(--brand-pale) }
+.career :is(button,summary):focus-visible { outline:2px solid var(--brand-text); outline-offset:1px }
 .career p,.careerFoot { padding:10px 0 13px; line-height:1.7 }
 .careerFoot { justify-content:flex-start; gap:10px }
 .career p+.careerFoot { padding-top:0 }

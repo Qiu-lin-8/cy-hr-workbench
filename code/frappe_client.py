@@ -38,7 +38,10 @@ def call(action,payload=None):
     except (OSError,KeyError,HTTPException,json.JSONDecodeError):
         raise Unavailable('暂时无法连接人事后台，请启动本机 Frappe HR 后重试') from None
 
-def sync(data,key):
+def configured():
+    return CRED.is_file()
+
+def sync(data,key,dispatch=None):
     if type(key)!=int or not 0<=key<len(data['rows']):
         raise ValueError('请选择有效员工')
     r=data['rows'][key]
@@ -47,7 +50,7 @@ def sync(data,key):
     if data['month']!='2026-11' or data['weight']!=70:
         raise ValueError('本地演示只对接 2026 年 11 月销售 70% 的考核方案')
     payload={'month':data['month'],'weight':data['weight'],'row':{k:v for k,v in r.items() if k!='receipt'}}
-    result=call('sync',payload)
+    result=(dispatch or call)('sync',payload)
     if not result or result.get('score')!=r['score']:
         raise Unavailable('回读不一致，请核对考评草稿')
     r['receipt']=result

@@ -1,7 +1,11 @@
 """A bounded offline pilot. All writes commit with the Frappe POST transaction."""
-import frappe
+from . import engine
+frappe = engine.provider()
 from workbench_actions import COMPANY, STAFF
-from .api import scope,snapshot
+if engine.local is None:
+    from .api import scope,snapshot
+else:
+    snapshot=engine.local.snapshot
 from .calendar_scope import MONTHS
 from .records import entries,require,transaction
 from . import hire,performance,archive,career,release,access,roster,staffing,development,incentives,moves,feedback,followup,audit
@@ -57,10 +61,7 @@ def present(view,result=None,changed=False):
         current['rosterHistory']=roster.history()
     return current
 
-@frappe.whitelist(methods=['POST'])
-def run(payload):
-    scope()
-    data=frappe.parse_json(payload)
+def dispatch(data):
     try:
         require(isinstance(data,dict) and isinstance(data.get('action'),str),'请选择办理步骤')
         action=data['action']
@@ -73,7 +74,8 @@ def run(payload):
             person=access.member(current,view,data)
             return access.present(current,view,only=person['employee'])
         transaction()
-        frappe.flags.mute_emails=True
+        if engine.local is None:
+            frappe.flags.mute_emails=True
         if action in ('roster_preview','roster_confirm'):
             return roster.handle(action,data,state()['people'])
         if action.startswith('staffing_'):
@@ -140,4 +142,17 @@ def run(payload):
                 raise ValueError('无法识别这项操作')
         return present(view,result,changed=True)
     except ValueError as e:
+        if engine.local is not None:
+            raise
         frappe.throw(str(e))
+
+
+if engine.local is None:
+    @frappe.whitelist(methods=['POST'])
+    def run(payload):
+        scope()
+        return dispatch(frappe.parse_json(payload))
+else:
+    def run(payload):
+        import json
+        return dispatch(json.loads(payload))

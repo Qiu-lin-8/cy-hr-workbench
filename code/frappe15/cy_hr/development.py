@@ -3,7 +3,8 @@ from calendar import monthrange
 from collections import Counter
 from datetime import date
 
-import frappe
+from . import engine
+frappe = engine.provider()
 from .archive import training
 from .records import entries, fetch, put, require, stamp, text
 from .calendar_scope import MONTHS

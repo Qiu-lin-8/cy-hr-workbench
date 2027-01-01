@@ -1,10 +1,15 @@
 """Install additive synthetic cases on the dedicated local HR site, atomically and once."""
 import json
 import sys
-import manage
-from manage import frappe
+from cy_hr import engine
+if engine.local is None:
+    import manage
+    from manage import frappe
+    from cy_hr.api import scope
+else:
+    frappe = engine.local
+    scope = frappe.transaction
 from cy_hr import flow
-from cy_hr.api import scope
 from cy_hr.records import fetch, put, transaction, stamp
 
 NOV, DEC='2026-11','2026-12'

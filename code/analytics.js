@@ -111,11 +111,11 @@ function ownerProgress(rows,stageKeys,chips,stageLabel,eligibleOnly){
 }
 function rankBar(value,avg,metric){
   if(value==null)return '<span class="dim">暂无指标</span>';
-  const color={score:'#12826e',sales:'#148d78',pay:'#5686cc'}[metric];
+  const color=metric==='pay'?'var(--pay)':'var(--brand)';
   return '<svg class="rankPlot" width="100%" height="26" aria-hidden="true">'+
     '<rect y="6" height="14" width="100%" rx="4" fill="#edf2f4"/>'+
     '<rect y="6" height="14" width="'+Math.min(100,value)+'%" rx="4" fill="'+color+'"/>'+
-    '<line x1="'+avg+'%" x2="'+avg+'%" y1="2" y2="24" stroke="#b9671c" stroke-width="2" stroke-dasharray="3 2"/></svg>';
+    '<line x1="'+avg+'%" x2="'+avg+'%" y1="2" y2="24" stroke="var(--mean-line)" stroke-width="2" stroke-dasharray="3 2"/></svg>';
 }
 function reviewPeriods(){
   if(!['hr','boss'].includes(roleView.role))return '';
@@ -130,7 +130,7 @@ function reviewPeriods(){
       '<span class="periodMonth">'+m+'<small>'+(hasRoster(m)?'应考名单':'在职样本')+'</small></span>'+
       '<span class="periodTotal"><b>'+done+' / '+n+'</b> 人</span>'+
       '<span class="periodBar" aria-hidden="true"><svg viewBox="0 0 100 6" preserveAspectRatio="none">'+
-      '<rect width="'+share(done)+'" height="6" fill="#69c4ac"/><rect width="'+share(published)+'" height="6" fill="#096958"/></svg></span>'+
+      '<rect width="'+share(done)+'" height="6" fill="var(--brand-light)"/><rect width="'+share(published)+'" height="6" fill="var(--brand)"/></svg></span>'+
       '<small>'+detail+'</small></button>';
   });
   return '<section class="panel periodCompare" id="reviewPeriods"><div><h3>各月复核进度</h3>'+

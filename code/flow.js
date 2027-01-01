@@ -8,7 +8,7 @@ const tag=(s)=>'<span class="badge '+(['hired','reviewed','published'].includes(
 const btn=(id,t,cls='')=>'<button type="button" class="'+cls+'" id="'+id+'">'+t+'</button>';
 const bind=(id,fn)=>{if($(id))$(id).onclick=fn};
 const newStaff=()=>flowState.people.filter(p=>!p.legacy);
-const period=p=>p.exitMonth&&(monthById[p.employee]||roleView.month)>=p.exitMonth?analyticsMonths.findLast(m=>m<p.exitMonth):monthById[p.employee]||defaultPeriod(p);
+const period=p=>p.exitMonth&&(monthById[p.employee]||roleView.month)>=p.exitMonth?analyticsMonths.filter(m=>m<p.exitMonth).at(-1):monthById[p.employee]||defaultPeriod(p);
 const currentReview=p=>reviewAt(p,period(p));
 const originalPeriod=p=>p.legacy&&period(p)==='2026-11';
 const ownerAt=(p,m)=>p.assignments?.reduce((last,x)=>x.month<=m&&(!last||x.month>last.month)?x:last,null)?.owner||p.owner;

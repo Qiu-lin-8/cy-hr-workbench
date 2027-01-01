@@ -2,7 +2,8 @@
 import re
 from collections import Counter
 from decimal import Decimal
-import frappe
+from . import engine
+frappe = engine.provider()
 from .records import entries, fetch, put, require, stamp, text
 from .release import MONTHS, verify_native
 

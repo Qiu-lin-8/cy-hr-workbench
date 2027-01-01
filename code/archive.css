@@ -1,7 +1,7 @@
 #archive .archiveBlock {margin-top:22px;padding-top:17px;border-top:1px solid var(--line)}
 .annualGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 8px}
 .annualCell {background:#f4f8fa;padding:11px 12px;border-radius:9px;display:grid;gap:4px;font-size:13px;overflow-wrap:anywhere}
-.annualCell b {color:var(--green);font-size:21px}
+.annualCell b {color:var(--brand-text);font-size:21px}
 .annualCell small {font-size:11px}
 .periodPreviewList{max-height:32vh;overflow-y:auto;margin:10px 0}
 .periodPreviewList .history {padding:12px 3px;border-top:1px solid var(--line);overflow-wrap:anywhere}

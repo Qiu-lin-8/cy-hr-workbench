@@ -182,7 +182,7 @@ function bindPersonModules(p,m){
     const item=[...live.querySelectorAll('[data-dev-number]')].find(n=>n.dataset.devNumber===p.number);
     (item||$('moduleDetail'))?.scrollIntoView({block:'center'});
     if(item&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      item.animate([{boxShadow:'0 0 0 3px #3d9a75'},{boxShadow:'none'}],{duration:1400});
+      item.animate([{boxShadow:'0 0 0 3px var(--brand)'},{boxShadow:'none'}],{duration:1400});
   });
 }
 

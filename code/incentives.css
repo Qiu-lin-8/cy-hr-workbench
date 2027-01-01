@@ -5,33 +5,33 @@
 .incPanel small,#incDetail small,#incentiveForm small,.incNote {display:block;color:#566f70;font-size:13px}
 .incHead,.incActions,.incCounts,.incProof dl div {display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}
 .incCounts {margin:16px 0 8px;justify-content:flex-start}
-.incCounts>div {display:flex;align-items:center;gap:17px;justify-content:space-between;background:#edf6f2;border-radius:11px;padding:9px 16px;min-width:134px}
-.incCounts b {font-size:23px;color:#075e51}
-.incTodo {color:#3d5858;margin:10px 0 5px}
+.incCounts>div {display:flex;align-items:center;gap:17px;justify-content:space-between;background:var(--brand-soft);border-radius:11px;padding:9px 16px;min-width:134px}
+.incCounts b {font-size:23px;color:var(--brand-text)}
+.incTodo {color:#50606d;margin:10px 0 5px}
 .incRecords {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:14px;align-items:start}
 .incRecord {padding:15px;border:1px solid var(--line);border-radius:13px;margin-top:15px;background:#fff}
 #incDetail .incRecord {margin-top:0}
 .incRecord p,.incProof p {margin:7px 0;font-size:13px;color:#425d60}
 .incStatus {font-size:12px;color:#2a5c69;background:#edf3f6;border-radius:7px;padding:3px 8px}
-.incStatus.confirmed {background:#eaf5ef;color:#07604b}
+.incStatus.confirmed {background:var(--success-soft);color:var(--success)}
 .incStatus.unexplained,.incStatus.stale,.incWarn,.incRecord .incWarn {color:#904b12;background:#fff3e4}
 .incWarn {padding:8px 10px;border-radius:8px;font-size:13px}
 .incActions {justify-content:flex-end;margin-top:12px}
 .incActions:empty {display:none}
 .incActions button,.incHead button,#incentiveForm button {font-size:13px;min-height:38px;padding:8px 13px}
-.incRecord summary,#incentiveForm summary {cursor:pointer;color:var(--green);padding:7px 0;font-size:13px;font-weight:600}
-.incRecord summary:focus-visible,#incentiveForm summary:focus-visible {outline:2px solid var(--green);outline-offset:2px}
+.incRecord summary,#incentiveForm summary {cursor:pointer;color:var(--brand-text);padding:7px 0;font-size:13px;font-weight:600}
+.incRecord summary:focus-visible,#incentiveForm summary:focus-visible {outline:2px solid var(--brand-text);outline-offset:2px}
 .incRecord details details {border-top:1px solid var(--line);margin-top:8px}
 .incProof {padding:4px 0}
 .incProof dl {margin:9px 0}
-.incProof dl div {padding:4px 0;gap:10px;border-bottom:1px solid #e9efec;font-size:13px}
+.incProof dl div {padding:4px 0;gap:10px;border-bottom:1px solid var(--line);font-size:13px}
 .incProof dl div:last-child {font-weight:650}
 .incProof dd {margin:0 0 0 auto}
-.incBasis,#incentiveBalance {font-size:13px;color:#075c50;background:#edf6f2;border-radius:9px;padding:9px 11px}
+.incBasis,#incentiveBalance {font-size:13px;color:var(--brand-text);background:var(--brand-soft);border-radius:9px;padding:9px 11px}
 #dialog:has(#incentiveForm),#dialog:has(#incDetail) {width:min(560px,94vw);max-height:92dvh;overflow-y:auto}
 #incentiveForm {display:grid;gap:10px}
-#incentiveForm label {display:grid;gap:4px;min-width:0;font-size:13px;color:#30544f}
-#incentiveForm input,#incentiveForm select {font:inherit;width:100%;min-width:0;min-height:39px;border-radius:8px;border:1px solid #cbdcd7;background:white;color:var(--ink);padding:7px 9px}
+#incentiveForm label {display:grid;gap:4px;min-width:0;font-size:13px;color:#50606d}
+#incentiveForm input,#incentiveForm select {font:inherit;width:100%;min-width:0;min-height:39px;border-radius:8px;border:1px solid #d9e0e3;background:white;color:var(--ink);padding:7px 9px}
 #incentiveForm .incPart {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) auto;align-items:end;gap:8px}
 #incentiveParts {display:grid;gap:8px}
 #incentiveForm details label {margin-top:7px}
@@ -47,26 +47,26 @@
   .incCounts>div {flex:1;min-width:95px;gap:5px;padding:8px}
 }
 .incPanel .paySection {border-top:1px solid var(--line);margin-top:22px;padding-top:20px}
-.payExport {display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px;margin-top:13px;padding:11px 13px;border-radius:9px;background:#f5f8f7}
+.payExport {display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px;margin-top:13px;padding:11px 13px;border-radius:9px;background:#f7f8fa}
 .payExport small {flex:1 1 240px}
-.payExport button {font-size:13px;color:#075e51}
-.payLinked {margin:8px 0;padding:6px 12px;background:#f5f9f7;border-radius:8px}
-.payLinked summary {color:#075e51;cursor:pointer}
+.payExport button {font-size:13px;color:var(--brand-text)}
+.payLinked {margin:8px 0;padding:6px 12px;background:#f7f8fa;border-radius:8px}
+.payLinked summary {color:var(--brand-text);cursor:pointer}
 .paySection .incNote {margin-top:8px}
-.payRecord {min-width:0;border:1px solid #d6e5e0;border-radius:12px;padding:15px;margin-top:14px;background:#fff;overflow-wrap:anywhere}
-.payRecord p {font-size:13px;color:#49605f;margin:7px 0}
-.payRecord .incHead span {color:#125e53;background:#e7f5ee;border-radius:6px;font-size:12px;padding:2px 8px}
+.payRecord {min-width:0;border:1px solid var(--line);border-radius:12px;padding:15px;margin-top:14px;background:#fff;overflow-wrap:anywhere}
+.payRecord p {font-size:13px;color:#50606d;margin:7px 0}
+.payRecord .incHead span {color:var(--success);background:var(--success-soft);border-radius:6px;font-size:12px;padding:2px 8px}
 .payRecord .incHead [data-pay-stage="stale"],.payRecord .incHead [data-pay-stage="mismatch"],.payRecord .incWarn {color:#91400d;background:#fff3e5}
-.payRecord summary {cursor:pointer;color:var(--green);padding:6px 0;font-size:13px;font-weight:600}
-.payRecord summary:focus-visible,#payForm :focus-visible {outline:2px solid #167962;outline-offset:2px}
+.payRecord summary {cursor:pointer;color:var(--brand-text);padding:6px 0;font-size:13px;font-weight:600}
+.payRecord summary:focus-visible,#payForm :focus-visible {outline:2px solid var(--brand-focus);outline-offset:2px}
 #dialog:has(#payForm) {width:min(630px,94vw);max-height:92dvh;overflow-y:auto}
 #payForm {display:grid;gap:11px;min-width:0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 #payForm .payInputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px}
-#payForm label {display:grid;gap:4px;font-size:13px;min-width:0;color:#2d504c}
-#payForm label.payAck {display:flex;align-items:flex-start;gap:8px;color:#224b43;cursor:pointer}
-#payForm input[type=checkbox] {margin:2px 0;flex-shrink:0;width:17px;height:17px;accent-color:var(--green)}
-#payForm input:not([type=checkbox]),#payForm select {min-width:0;width:100%;min-height:38px;background:white;border:1px solid #ccddd8;color:var(--ink);padding:7px 9px;font:inherit;border-radius:8px}
-#payForm small {display:block;color:#526967;font-size:12px}
+#payForm label {display:grid;gap:4px;font-size:13px;min-width:0;color:var(--ink)}
+#payForm label.payAck {display:flex;align-items:flex-start;gap:8px;color:var(--ink);cursor:pointer}
+#payForm input[type=checkbox] {margin:2px 0;flex-shrink:0;width:17px;height:17px;accent-color:var(--brand-action)}
+#payForm input:not([type=checkbox]),#payForm select {min-width:0;width:100%;min-height:38px;background:white;border:1px solid #d9e0e3;color:var(--ink);padding:7px 9px;font:inherit;border-radius:8px}
+#payForm small {display:block;color:#50606d;font-size:12px}
 #payForm [role=alert] {color:#943b08}
 #payForm [role=alert]:empty {display:none}
 #payForm button:disabled {opacity:.6;cursor:wait}

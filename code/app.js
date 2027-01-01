@@ -1,5 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const standaloneMode=document.documentElement.dataset.mode==='standalone';
+if(standaloneMode)$('sources').lastChild.textContent='独立演示';
 const paths={
   people:'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0 M16 4a3.5 3.5 0 0 1 0 6.5 M18 15q4 1 4 5',
   flag:'M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3z M12 9v4m0 3v.3',
@@ -68,7 +70,7 @@ function render(){
   $('rows').innerHTML=rows.map(r=>'<tr tabindex="0" data-key="'+r.key+'" class="'+(selected===r.key?'chosen':'')+'"><td>'+staff(r)+'</td><td>'+esc(r.code||'—')+'</td><td>'+esc(r.owner||'—')+'</td><td>'+(r.score??'—')+'</td><td>'+badge(r)+'</td><td>'+svg('next',16)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">没有符合条件的记录</td></tr>';
   document.querySelectorAll('tr[data-key]').forEach(tr=>{
     tr.onclick=()=>{selected=Number(tr.dataset.key);render();if(innerWidth<991)$('detail').scrollIntoView({block:'start'})};
-    tr.onkeydown=e=>{if(e.key==='Enter')tr.click()};
+    tr.onkeydown=e=>{if(!e.isComposing&&!e.metaKey&&!e.ctrlKey&&e.key==='Enter')tr.click()};
   });
   $('foot').textContent='显示 '+rows.length+' / '+data.rows.length+' 条　·　'+data.people+' 人，'+data.sales+' 条经营记录。未匹配的编号单独列出。';
   const pending=rows.filter(r=>type(r)==='todo');
@@ -160,7 +162,7 @@ $('file').onchange=e=>{
   previewReplacement(f);
 };
 $('sources').onclick=()=>dialog('数据与接入','<h3>本地 Excel · '+esc(roleView.role==='hr'?data?.origin||'等待载入':'仅 HR 可处理')+'</h3><p class="explain">按业务员编号与工号关联。月报批次暂存在本机服务内存中，同一标签页刷新时可凭临时编号续办。批次被淘汰或重启服务后，需重新导入。已确认的应考名单和考评保存在本机人事后台。</p>'+
-  '<h3>Frappe HR · '+(flowState?'本次已读取本机数据':'当前未读取')+'</h3><p class="explain">候选人、员工档案、考评和复核记录保存在本机。在月考表单中可带入已复核的月报，确认后保存。直接同步仅限原六人的 2026 年 11 月草稿。单机共用一个人事测试账号。演示视角可以自由切换，正式上线须接入企业身份和授权。</p><h3>钉钉、OA 与内部知识库 · 未接入</h3><p class="explain">可通过独立只读工具验证测试部门的人员标识。保留招聘申请号和培训凭据，由经办人在原工具核实。未开通免登、通讯录同步或审批权限。</p>'+
+  '<h3>'+(standaloneMode?'独立演示 · SQLite · ':'Frappe HR · ')+(flowState?'本次已读取本机数据':'当前未读取')+'</h3><p class="explain">候选人、员工档案、考评和复核记录保存在本机。在月考表单中可带入已复核的月报，确认后保存。直接同步仅限原六人的 2026 年 11 月草稿。'+(standaloneMode?'数据仅存于本机独立演示库，不会同步至 Frappe HR。':'单机共用一个人事测试账号。')+'演示视角可以自由切换，正式上线须接入企业身份和授权。</p><h3>钉钉、OA 与内部知识库 · 未接入</h3><p class="explain">可通过独立只读工具验证测试部门的人员标识。保留招聘申请号和培训凭据，由经办人在原工具核实。未开通免登、通讯录同步或审批权限。</p>'+
   '<h3>T+ · 未接入</h3><p class="explain">暂以标准表格导入。实际导出粒度、回款口径和接口授权待核实。</p><h3>复核 · 原工具分析与本地规则</h3><p class="explain">原工具分析可手工粘贴，模型生成未接入。表格复核状态仅在本批次内有效。同步后会保存目标和考评草稿，不触发正式审批。</p>');
 function confirmSync(r){
   if(busy)return;

@@ -9,11 +9,7 @@ from unittest.mock import patch
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import server
-import manage
-from manage import frappe
-from cy_hr import flow
-from cy_hr.api import scope
+
 
 MONTH = '2026-12'
 REF = 'TRIAL-13-BROWSER'
@@ -67,9 +63,9 @@ def rollback():
         frappe.destroy()
 
 
-def verify(url):
+def verify(url, webkit=False):
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel='chrome', headless=True, args=['--disable-background-networking'])
+        browser = pw.webkit.launch(headless=True) if webkit else pw.chromium.launch(channel='chrome', headless=True, args=['--disable-background-networking'])
         page = browser.new_page(viewport={'width':1440,'height':980}, locale='zh-CN', service_workers='block')
         page.set_default_timeout(25000)
         errors = []
@@ -298,6 +294,11 @@ def verify(url):
 
 
 if __name__ == '__main__':
+    import server
+    import manage
+    from manage import frappe
+    from cy_hr import flow
+    from cy_hr.api import scope
     with ThreadPoolExecutor(max_workers=1) as pool:
         baseline = pool.submit(connect).result()
         try:

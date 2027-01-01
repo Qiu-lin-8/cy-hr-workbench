@@ -1,5 +1,5 @@
 /* Local HR pages share the monthly review's color and type scales. */
-#live { --pad:clamp(20px,2vw,32px); --soft:#eef7f4; --hair:#e9eef0 }
+#live { --pad:clamp(20px,2vw,32px); --soft:var(--brand-pale); --hair:#e9eef0 }
 #live .page-head { margin:26px 0 20px }
 #live .refresh { color:#485d65 }
 #live .busy { margin:30px auto; padding:64px 20px }
@@ -8,8 +8,8 @@
 #live .neutral { background:#eff2f5; color:#556775 }
 #live .badge { line-height:18px }
 #live button, #flowForm button { transition:color .15s,background-color .15s,border-color .15s }
-#live .primary, #flowForm .primary { box-shadow:0 2px 4px #0a695312 }
-#live .primary:active, #flowForm .primary:active { background:#073e36 }
+#live .primary, #flowForm .primary { box-shadow:0 2px 4px #b840001a }
+#live .primary:active, #flowForm .primary:active { background:var(--brand-hover) }
 #live .page-head .primary { padding-inline:20px }
 
 .flowFilters {
@@ -25,9 +25,9 @@
   background:#e7edef; color:#566974; padding-inline:5px;
   border-radius:6px; font-size:12px; font-weight:600
 }
-.flowFilters button:hover { color:var(--green); background:#e6efed }
-.flowFilters button.on { color:#085c4e; background:#dcefe8; font-weight:650 }
-.flowFilters button.on b { background:#177361; color:white }
+.flowFilters button:hover { color:var(--brand-text); background:var(--brand-pale) }
+.flowFilters button.on { color:var(--brand-text); background:var(--brand-pale); font-weight:650 }
+.flowFilters button.on b { background:var(--brand-action); color:white }
 
 .flowGrid {
   display:grid; grid-template-columns:minmax(415px, 44fr) minmax(0,56fr);
@@ -39,7 +39,7 @@
 .flowGrid .toolbar { padding:18px 20px; border-bottom:1px solid var(--line); gap:10px }
 .flowGrid .search { padding:7px 11px; width:min(54%,206px); min-width:132px; background:#fbfcfd }
 .flowGrid .search input { flex:1; width:0; outline:none }
-.flowGrid .search:focus-within { border-color:#359c89; box-shadow:0 0 0 3px #24958016; background:white }
+.flowGrid .search:focus-within { border-color:var(--brand-focus); box-shadow:0 0 0 3px #cb60231c; background:white }
 #peopleList { max-height:clamp(250px, calc(100dvh - 360px), 760px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#c5d3d6 transparent }
 .personLine {
   width:100%; min-height:73px; padding:14px 18px 14px 20px; border:0; border-radius:0;
@@ -55,9 +55,9 @@
 .personLine strong { text-align:right; font-size:15px; font-weight:650 }
 .personLine .badge { justify-self:end; font-weight:500 }
 .personLine>svg { color:#93a5ae }
-.personLine:hover { background:#f6f9f9; border-color:var(--hair) }
-.personLine.selected { background:var(--soft); box-shadow:inset 3px 0 var(--green) }
-.personLine.selected .staff b, .personLine.selected>svg { color:var(--green) }
+.personLine:hover { background:#f7f8fa; border-color:var(--hair) }
+.personLine.selected { background:var(--soft); box-shadow:inset 3px 0 var(--brand) }
+.personLine.selected .staff b, .personLine.selected>svg { color:var(--brand-text) }
 
 #archive { padding:var(--pad); scroll-margin-top:14px; overflow-wrap:anywhere }
 #archive .candidate { padding:0 }
@@ -90,7 +90,7 @@
 #archive .quote p { white-space:pre-wrap; color:#455961; line-height:1.85; font-size:14px }
 #archive .quote:last-child, #archive .kv:last-child { margin-bottom:0 }
 #archive details { margin-top:20px; padding-top:16px; border-top:1px solid var(--line) }
-#archive summary { color:var(--green); font-size:13px; cursor:pointer; width:fit-content }
+#archive summary { color:var(--brand-text); font-size:13px; cursor:pointer; width:fit-content }
 #archive details[open] summary { margin-bottom:14px }
 #archive .history { margin-top:12px }
 #archive .history small { display:block; margin-top:3px }
@@ -107,11 +107,11 @@
   content:""; position:absolute; left:calc(-50% + 21px); right:calc(50% + 21px);
   top:14px; height:2px; border-radius:3px; background:var(--line)
 }
-.milestone.past { color:#34695f }
-.milestone.past>div { color:white; background:#268774; border-color:#268774 }
-.milestone.past::before, .milestone.now::before { background:#95cabe }
-.milestone.now { font-weight:650; color:var(--green) }
-.milestone.now>div { color:var(--green); background:white; border:2px solid var(--green); box-shadow:0 0 0 4px var(--pale) }
+.milestone.past { color:var(--success) }
+.milestone.past>div { color:white; background:var(--success); border-color:var(--success) }
+.milestone.past::before, .milestone.now::before { background:var(--brand-line) }
+.milestone.now { font-weight:650; color:var(--brand-text) }
+.milestone.now>div { color:var(--brand-text); background:white; border:2px solid var(--brand-text); box-shadow:0 0 0 4px var(--brand-pale) }
 .stepAction, .formActions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px }
 .stepAction { border-top:1px solid var(--hair); padding-top:16px }
 .stepAction .primary, #archive .formActions .primary { min-width:138px }
@@ -136,12 +136,12 @@
 .formFields :is(input,textarea)::placeholder { color:#8a9ba3 }
 #whichMonth { width:auto; padding:6px 10px; font-size:13px }
 .formFields :is(input,textarea,select):focus, #whichMonth:focus {
-  outline:0; border-color:#278e7b; box-shadow:0 0 0 3px #24958018
+  outline:0; border-color:var(--brand-focus); box-shadow:0 0 0 3px #cb60231c
 }
 .formFields :is(input,textarea,select):disabled { background:#f1f4f6; color:var(--muted) }
 #formError { color:#9b3834; background:#fff1ee; border-radius:8px; padding:10px 12px; font-size:13px; margin-top:16px }
 #flowForm .formActions { padding-top:19px; margin-top:21px; border-top:1px solid var(--line) }
-#fillDemo { margin-right:auto; color:var(--green); background:var(--soft); border:none; font-size:13px; padding:10px 12px }
+#fillDemo { margin-right:auto; color:var(--brand-text); background:var(--soft); border:none; font-size:13px; padding:10px 12px }
 
 @media(max-width:1100px){
   #live { --pad:20px }
@@ -220,7 +220,7 @@ header nav { gap:clamp(16px,2.4vw,32px); min-width:0 }
 #live > .board {
   --chart-gap:clamp(13px,1.35vw,20px);
   --chart-pad:clamp(17px,1.65vw,24px);
-  --bar:#258e7c; --pay:#648ec7;
+  --bar:var(--brand); --pay:#648ec7;
   --rail:#edf2f4; --muted:#5e727e
 }
 .board .page-head .actions { align-items:end; flex-wrap:wrap }
@@ -231,8 +231,8 @@ header nav { gap:clamp(16px,2.4vw,32px); min-width:0 }
   font:inherit; font-size:13px; border:1px solid #d9e2e4; border-radius:9px; padding:0 9px;
   background:white; cursor:pointer; text-overflow:ellipsis
 }
-.board select:hover { border-color:#93b8af }
-.board select:focus-visible, .board .link:focus-visible { outline:2px solid #359c89; outline-offset:1px }
+.board select:hover { border-color:var(--brand-light) }
+.board select:focus-visible, .board .link:focus-visible { outline:2px solid var(--brand-focus); outline-offset:1px }
 .board .actions select { min-width:115px }
 .board .page-head .actions button { padding-block:8px; height:38px }
 .board .boardStats, .board .boardGrid, .board .boardSide {
@@ -248,7 +248,7 @@ header nav { gap:clamp(16px,2.4vw,32px); min-width:0 }
 .board .statBox>small { display:block; line-height:1.5 }
 .board .statVal { display:flex; align-items:baseline; gap:6px; margin:5px 0 6px }
 .board .statVal b { font-size:clamp(26px,2.35vw,34px); line-height:1.15; font-weight:650; letter-spacing:-.8px }
-.board .statBox:first-child .statVal b { color:var(--green) }
+.board .statBox:first-child .statVal b { color:var(--brand-text) }
 .board .statVal small { font-size:13px }
 .board .boardGrid { grid-template-columns:minmax(0,63fr) minmax(0,37fr); align-items:start }
 .board .panel { padding:var(--chart-pad) }
@@ -270,12 +270,12 @@ header nav { gap:clamp(16px,2.4vw,32px); min-width:0 }
   border:none; border-radius:0; padding:9px 4px; min-height:58px
 }
 .board .rankLine + .rankLine { border-top:1px solid var(--hair) }
-.board .rankLine:hover { background:#f1f8f6 }
+.board .rankLine:hover { background:var(--brand-soft) }
 .board .rankLine i {
   color:var(--muted); text-align:center; font-style:normal; font-weight:600;
   line-height:23px; font-size:12px; border-radius:7px
 }
-.board .rankLine:nth-child(-n+3):not(.missing) i { color:var(--green); background:#e4f3ee }
+.board .rankLine:nth-child(-n+3):not(.missing) i { color:var(--brand-text); background:var(--brand-pale) }
 .board .rankName { min-width:0 }
 .board .rankName b, .board .rankName small {
   display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden
@@ -293,8 +293,8 @@ header nav { gap:clamp(16px,2.4vw,32px); min-width:0 }
 }
 .board .band b { color:var(--ink); text-align:right; font-weight:600 }
 .board .band:hover { background:#f5f8f9 }
-.board .band.on { background:#edf8f3; color:var(--green); border-color:#c9e7db }
-.board .band.on b { color:var(--green) }
+.board .band.on { background:var(--brand-soft); color:var(--brand-text); border-color:var(--brand-line) }
+.board .band.on b { color:var(--brand-text) }
 .board progress {
   display:block; min-width:0; width:100%; border:0; height:8px; border-radius:8px;
   overflow:hidden; appearance:none; background:var(--rail); accent-color:var(--bar)
@@ -362,7 +362,7 @@ header nav { gap:clamp(16px,2.4vw,32px); min-width:0 }
 
 #archive #backBoard { margin:0 0 18px }
 .board .rankLegend { justify-content:space-between }
-.board .rankLegend span:last-child::before { content:""; height:13px; border-left:2px dashed #b9671c }
+.board .rankLegend span:last-child::before { content:""; height:13px; border-left:2px dashed var(--mean-line) }
 .board .rankPlot { overflow:visible }
 .board .rankLine .dim { text-align:left; white-space:nowrap }
 

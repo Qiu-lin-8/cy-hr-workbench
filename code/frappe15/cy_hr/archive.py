@@ -2,7 +2,8 @@
 import re
 from datetime import date
 from .calendar_scope import MONTHS
-import frappe
+from . import engine
+frappe = engine.provider()
 from .records import entries, require, stamp, text, put
 
 ENDS = {'2026-H1': '2026-06-30', '2026-H2': '2026-12-31', '2026': '2026-12-31'}

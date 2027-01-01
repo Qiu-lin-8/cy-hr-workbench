@@ -1,7 +1,8 @@
 """按月留存完整应考名单。调用者在同一 Frappe 事务中持有流程写锁。"""
 import re
 
-import frappe
+from . import engine
+frappe = engine.provider()
 from .performance import owner_at
 from .records import entries, require, put, stamp
 from .release import MONTHS

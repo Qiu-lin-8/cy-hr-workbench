@@ -1,16 +1,16 @@
 .batchFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
 .batchFoot .note{padding:0;border:none;flex:1 0 55%}
-#batchReview{padding:7px 12px;border-color:#c9e4dd;background:#eef8f4;color:#075e51;font-size:13px}
-#batchReview:hover{background:#ddf3e9}
+#batchReview{padding:7px 12px;border-color:var(--brand-line);background:var(--brand-soft);color:var(--brand-text);font-size:13px}
+#batchReview:hover{background:var(--brand-pale)}
 #batchNotice{background:#fef3e5;color:#8d4914;padding:12px 16px;margin-bottom:15px;border-radius:10px}
 dialog:has(#bulkPanel){width:min(550px,94vw)}
 #bulkPanel label{display:flex;align-items:center;gap:10px;cursor:pointer}
-#bulkPanel input{width:18px;height:18px;accent-color:var(--green);flex-shrink:0;margin:0}
-#bulkCount,#bulkRows label>b{color:var(--green)}
+#bulkPanel input{width:18px;height:18px;accent-color:var(--brand-action);flex-shrink:0;margin:0}
+#bulkCount,#bulkRows label>b{color:var(--brand-text)}
 #bulkRows{margin:12px 0;max-height:min(45dvh,440px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px}
 #bulkRows label{padding:13px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #bulkRows label:last-child{border-bottom:0}
-#bulkRows label:has(:checked){background:#edf9f4}
+#bulkRows label:has(:checked){background:var(--brand-soft)}
 #bulkRows label>b{margin-left:auto;white-space:nowrap}
 #bulkRows small{display:block;line-height:1.6}
 #bulkOK:disabled{opacity:.5;cursor:default}

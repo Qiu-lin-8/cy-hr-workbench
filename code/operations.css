@@ -1,4 +1,4 @@
-#auditRegister{background:#f2f8f7;padding:10px 14px;border-radius:10px;margin:10px 0}
+#auditRegister{background:var(--brand-soft);padding:10px 14px;border-radius:10px;margin:10px 0}
 #auditRegister [hidden]{display:none}
 #auditRegister [role=alert]{color:#a04911}
 .auditLine{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
@@ -6,26 +6,26 @@
 .auditLine span{color:#9a560d}
 .auditBatch{margin:12px 0}
 #brief button[data-brief]{width:100%;display:grid;grid-template-columns:96px 1fr 16px;text-align:left;background:none;font-size:14px;font-weight:400;border:0;border-top:1px solid var(--line);border-radius:0;line-height:1.65;padding:12px 0;gap:10px}
-#brief b{color:var(--green)}#brief button[data-brief]:hover{background:var(--pale)}
+#brief b{color:var(--brand-text)}#brief button[data-brief]:hover{background:var(--brand-pale)}
 #brief small{display:block;color:#5b707d;margin:10px 0 16px}
 @media(max-width:550px){#brief button[data-brief]{display:grid;grid-template-columns:1fr 16px;gap:5px}#brief span{grid-row:2}#brief svg{grid-column:2;grid-row:1/3}}
-.schemeBar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:#eef6f5;border-radius:12px;margin-bottom:14px}
+.schemeBar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--brand-soft);border-radius:12px;margin-bottom:14px}
 .schemeBar label{display:flex;align-items:center;gap:8px;max-width:100%;font-weight:600;font-size:13px;white-space:nowrap}
-.schemeBar select{min-width:0;max-width:min(320px,54vw);border:1px solid #d1e1de;font:inherit;padding:7px 10px;border-radius:9px;background:white}
-.schemeBar small{color:#48625d}
+.schemeBar select{min-width:0;max-width:min(320px,54vw);border:1px solid #d9e0e3;font:inherit;padding:7px 10px;border-radius:9px;background:white}
+.schemeBar small{color:#50606d}
 .opBlock{padding:18px 23px;margin:0 0 18px;overflow-wrap:anywhere}
 .opBlock .row,.opForm .row{gap:10px;flex-wrap:wrap}
 .opBlock h3,.resultReceipt h3{font-size:16px;margin:0 0 3px}
-.opBlock h3 span{font-size:13px;font-weight:500;color:var(--green);margin-left:8px}
+.opBlock h3 span{font-size:13px;font-weight:500;color:var(--brand-text);margin-left:8px}
 .opBlock small,.opForm small{display:block;color:#5e717b;font-size:13px}
 .opTask{display:grid;grid-template-columns:1fr 1fr minmax(150px,auto);align-items:center;border-top:1px solid var(--line);margin-top:14px;padding-top:14px;gap:12px}
 .opEarlier{margin-top:14px;padding:10px 14px;background:#fff6e9;border-radius:10px}
 .opEarlier summary{cursor:pointer;color:#8c4805;font-size:14px;font-weight:600}
 .opEarlier button{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0 4px;text-align:left;background:none;border:0;border-radius:0;font-weight:500}
 .opEarlier small{margin-top:3px}
-.opTask[data-topic]:focus{outline:2px solid var(--green);outline-offset:5px;border-radius:5px}
-.opTask b,.opWeight b{color:var(--green)}
-.opTask .opReceipt{grid-column:1/-1;background:#f2f7f6;padding:8px 12px;border-radius:8px}
+.opTask[data-topic]:focus{outline:2px solid var(--brand-text);outline-offset:5px;border-radius:5px}
+.opTask b,.opWeight b{color:var(--brand-text)}
+.opTask .opReceipt{grid-column:1/-1;background:var(--brand-soft);padding:8px 12px;border-radius:8px}
 .opActions{display:flex;gap:8px;flex-wrap:wrap}
 .opActions:not(:empty){margin:10px 0}
 .opActions button{font-size:13px;padding:7px 11px}
@@ -42,5 +42,5 @@
 .opWeight>div{display:grid;grid-template-columns:1fr auto auto;gap:15px;padding:8px 0;overflow-wrap:anywhere}
 .opCriterion{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 30px;gap:8px;align-items:end}
 .opCriterion button{height:41px;margin-bottom:13px;padding:0}
-#criteriaSum{display:block;padding:11px 12px;border-radius:10px;background:#eaf6f2;color:#095d50;margin:12px 0;font-weight:600}
+#criteriaSum{display:block;padding:11px 12px;border-radius:10px;background:var(--brand-pale);color:var(--brand-text);margin:12px 0;font-weight:600}
 @media(max-width:700px){.opBlock{padding:14px}.opTask{grid-template-columns:1fr 1fr;gap:8px}.opTask .opActions{grid-column:1/-1;justify-content:flex-start}.opCriterion{font-size:13px;gap:5px}.opCriterion input{padding:9px 4px}}

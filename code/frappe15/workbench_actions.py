@@ -3,7 +3,8 @@ import re
 from decimal import Decimal, ROUND_HALF_UP
 from html import unescape
 
-import frappe
+from cy_hr import engine
+frappe = engine.provider()
 
 COMPANY = "中原演示商贸"
 CYCLE = "销售月考 2026-11（演示）"

@@ -4,8 +4,8 @@
 .evBatch .evHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .evBatch>.evHead{margin:12px 0 10px}
 .evBatch strong{color:var(--ink);font-size:16px}
-.evBatch button{padding:5px 10px;font-size:13px;color:var(--green)}
-.evBatch #evDownload{background:var(--green);color:#fff;border-color:var(--green);padding:7px 12px}
+.evBatch button{padding:5px 10px;font-size:13px;color:var(--brand-text)}
+.evBatch #evDownload{background:var(--brand-action);color:#fff;border-color:var(--brand-action);padding:7px 12px}
 .evBatch .evSummary{display:flex;gap:6px;flex-wrap:wrap}
 .evBatch .evSummary span{background:#fff1de;color:#8b4e18;border-radius:6px;padding:4px 8px;font-size:12px}
 .evBatch .evSummary b{margin-left:3px}
@@ -20,7 +20,7 @@
 .evBatch .evReason b{color:#955117;margin-right:8px}
 .evBatch .evReason span{color:#566e78}
 .evBatch .evReason p{margin-top:4px}
-.evBatch .evClear{padding:16px;margin-top:14px;background:var(--pale);color:var(--green);border-radius:10px}
+.evBatch .evClear{padding:16px;margin-top:14px;background:var(--brand-pale);color:var(--brand-text);border-radius:10px}
 .evBatch .evClear p{margin-top:6px}
 @media(max-width:490px){
   #dialog:has(.evBatch){padding:17px}

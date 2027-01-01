@@ -38,26 +38,15 @@ def hiring():
 def sync(payload):
     scope()
     from workbench_actions import sync_row
-    from .records import fetch,put,stamp,transaction
+    from .records import transaction
     data=frappe.parse_json(payload)
     if not isinstance(data,dict) or data.get('row',{}).get('reviewed') is not True:
         frappe.throw('尚未复核，不能写入')
     try:
         transaction()
         result=sync_row(data)
-        row=data['row']
-        ref=result['appraisal']
-        log=fetch('sheet',ref) or dict(employee=result['employee'],appraisal=ref,versions=[])
-        values=dict(month=data['month'],score=result['score'],owner=result['owner'],code=row['code'],
-                    peopleRow=row['peopleRow'],salesRow=row['salesRows'][0],values=row['values'],
-                    rule='销售 70% · 回款 30% · v1')
-        if row.get('referenceScore') is not None:
-            values.update(referenceScore=row['referenceScore'],scoreDelta=row.get('scoreDelta'))
-        last=log['versions'][-1] if log['versions'] else {}
-        if result['changed'] or last.get('referenceScore')!=row.get('referenceScore') or any(last.get(k)!=v for k,v in values.items()):
-            log['versions'].append(dict(values,effective='2026-11-01',at=stamp(),actor=frappe.session.user,
-                      batch=frappe.generate_hash(length=12),version=len(log['versions'])+1))
-            put('sheet',ref,log)
+        from .records import record_sheet
+        record_sheet(data,result)
     except ValueError as e:
         frappe.throw(str(e))
     return result

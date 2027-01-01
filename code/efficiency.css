@@ -12,36 +12,36 @@
   border:1px solid #d6dfe2; border-radius:8px; padding:8px 10px;
   width:100%; min-width:0; height:38px; font-size:14px; background:white
 }
-#efficiency input:disabled { background:#f2f6f6 }
+#efficiency input:disabled { background:#f7f8fa }
 #efficiency input:invalid { border-color:#bf6440 }
-#efficiency .effMeasure button { flex:none; padding:8px 11px; color:var(--green); background:#edf7f3; border-color:#d1e6de }
-#efficiency .effMeasure button:hover { background:#dcf0e8 }
-#efficiency .effMeasure button.running { color:white; background:var(--green); border-color:var(--green) }
+#efficiency .effMeasure button { flex:none; padding:8px 11px; color:var(--brand-text); background:var(--brand-soft); border-color:var(--brand-line) }
+#efficiency .effMeasure button:hover { background:var(--brand-pale) }
+#efficiency .effMeasure button.running { color:white; background:var(--brand-action); border-color:var(--brand-action) }
 #efficiency .effMeasure button:disabled { cursor:default; opacity:.45 }
-#efficiency #eff-clock { font-size:12px; color:#386b64 }
+#efficiency #eff-clock { font-size:12px; color:#50606d }
 #efficiency .effBatches { margin:14px 0 16px }
 #efficiency .effBatches input { max-width:125px }
 #efficiency #eff-warning, #efficiency #eff-quality { color:#a24e21; font-size:12px }
 #efficiency #eff-warning { margin-bottom:12px }
 #efficiency #eff-quality { margin-top:9px }
-#eff-result { padding:16px 18px; border:1px solid #dbeae5; background:#f5faf8; border-radius:12px }
+#eff-result { padding:16px 18px; border:1px solid var(--line); background:var(--brand-soft); border-radius:12px }
 #eff-result.loss { border-color:#f4dfc9; background:#fffbf7 }
 #eff-result.loss strong { color:#a24e21 }
 #efficiency .effResultHead { flex-wrap:wrap; margin-bottom:13px }
-#efficiency .effResultHead strong { display:block; line-height:1.25; color:var(--green); margin-top:4px; font-weight:550 }
+#efficiency .effResultHead strong { display:block; line-height:1.25; color:var(--brand-text); margin-top:4px; font-weight:550 }
 #eff-hours { font-size:28px; font-weight:650; letter-spacing:-.6px }
 #efficiency .effBar { display:grid; grid-template-columns:44px minmax(0,1fr) 105px; align-items:center; gap:10px; margin-top:6px }
 #efficiency .effBar b { text-align:right; font-weight:600 }
 #efficiency progress {
   --color:#7497c2; appearance:none; display:block; min-width:0; width:100%; height:9px;
-  border:0; border-radius:6px; background:#e5eeed; overflow:hidden; accent-color:var(--color)
+  border:0; border-radius:6px; background:#edf1f3; overflow:hidden; accent-color:var(--color)
 }
-#efficiency #eff-bar-desk { --color:#228773 }
-#efficiency progress::-webkit-progress-bar { background:#e5eeed }
+#efficiency #eff-bar-desk { --color:var(--brand) }
+#efficiency progress::-webkit-progress-bar { background:#edf1f3 }
 #efficiency progress::-webkit-progress-value { background:var(--color); border-radius:6px }
 #efficiency progress::-moz-progress-bar { background:var(--color); border-radius:6px }
 #efficiency details { margin-top:17px }
-#efficiency summary { color:var(--green); cursor:pointer; padding-block:4px }
+#efficiency summary { color:var(--brand-text); cursor:pointer; padding-block:4px }
 #efficiency .effExtra { display:grid; grid-template-columns:1.1fr 1fr 1fr; align-items:center; gap:10px; margin-top:9px }
 #efficiency .effExtra:first-of-type { font-size:12px; color:var(--muted) }
 #efficiency .effBottom { padding-top:14px; border-top:1px solid var(--line); margin-top:15px }
@@ -60,12 +60,12 @@
 }
 
 #efficiency .effExtra{grid-template-columns:minmax(80px,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(56px,.8fr)}
-#efficiency .effExtra b {color:var(--green);font-size:12px;font-weight:600}
+#efficiency .effExtra b {color:var(--brand-text);font-size:12px;font-weight:600}
 #efficiency .effExtra b.effMore {color:#934615}
-#efficiency details p,#efficiency #eff-saved {font-size:12px;color:#526a67;margin-top:6px}
+#efficiency details p,#efficiency #eff-saved {font-size:12px;color:#50606d;margin-top:6px}
 #efficiency .effStorage {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
-#efficiency .effStorage button {padding:7px 12px;font-size:13px;color:var(--green);border-color:#bfd7ce}
-#efficiency .effStorage #eff-pin {background:var(--green);color:white}
+#efficiency .effStorage button {padding:7px 12px;font-size:13px;color:var(--brand-text);border-color:#d9e0e3}
+#efficiency .effStorage #eff-pin {background:var(--brand-action);color:white}
 #efficiency .effStorage #eff-unpin {color:#8b4b37;margin-left:auto}
 #efficiency .effStorage button:disabled {cursor:default;opacity:.48}
 @media(max-width:470px){

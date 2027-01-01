@@ -177,8 +177,8 @@ function personalDesk(){
     (ver?window.receiptPanel?.(p,ver)||'':'')+(item?.versions.length?publishedList(item.versions):'')+'</section></div>';
 }
 const deskStages=[
-  ['new','待定目标','#8aabb7'],['planned','待录实绩','#728ccc'],['draft','原有草稿','#bd7e44'],
-  ['scored','待复核','#dca843'],['reviewed','已复核','#40a894'],['published','已发布','#096350']
+  ['new','待定目标'],['planned','待录实绩'],['draft','原有草稿'],
+  ['scored','待复核'],['reviewed','已复核'],['published','已发布']
 ];
 // A confirmed roster defines who to look for. A missing file or mismatched month is not a missing employee.
 function rosterDifferences(rows){
@@ -216,7 +216,7 @@ function deskCases(){
     const next={new:usesOriginalForm(p,month)?'待登记岗位考评':'核定目标',planned:'等待 HR 补录实绩',draft:r?.source?'核实表格来源':'待 HR 同步源表',scored:'核对指标并复核',reviewed:'复核完成，待 HR 发布',published:'本人已可见'};
     return {stage,name:p.name,number:p.number,owner,desc:next[stage]||'核实原始依据',dest:'reviews',key:p.employee};
   });
-  const steps=records.some(x=>x.stage==='missing')?[...deskStages,['missing','待核实','#e47b59']]:deskStages;
+  const steps=records.some(x=>x.stage==='missing')?[...deskStages,['missing','待核实']]:deskStages;
   const categories=steps.map(([id,title])=>({id,title,items:records.filter(x=>x.stage===id)}));
   if(role==='hr'){
     const open=flowState.candidates.filter(c=>!c.requestClosed&&!['hired','rejected'].includes(c.stage));
@@ -255,8 +255,8 @@ function paintDesk(){
   const current=[all,pending,...categories].find(x=>x.id===deskFilter)||all;
   const isPeople=current===all||states.includes(current);
   const entries=current.items.filter(x=>!isPeople||!deskOwner||x.owner===deskOwner);
-  const segment=(c,i)=>c.items.length?'<button data-desk="'+c.id+'" aria-label="'+c.title+' '+c.items.length+' 人" title="'+c.title+' '+c.items.length+' 人">'+
-    '<svg width="100%" height="14" aria-hidden="true"><rect width="100%" height="14" fill="'+steps[i][2]+'"/></svg></button>':'';
+  const segment=c=>c.items.length?'<button data-desk="'+c.id+'" aria-label="'+c.title+' '+c.items.length+' 人" title="'+c.title+' '+c.items.length+' 人">'+
+    '<svg width="100%" height="14" aria-hidden="true"><rect width="100%" height="14" fill="var(--phase)"/></svg></button>':'';
   const chart='<section class="panel deskBox progressBox"><div class="row"><h3>月考进度</h3>'+btn('goBoard','查看绩效看板 ›','link')+'</div>'+
     '<button class="sampleTotal" data-desk="all" aria-pressed="'+(deskFilter==='all')+'"><b>'+people+'</b> 人<span>'+all.title+' ›</span></button>'+
     '<div class="stageStrip">'+states.map(segment).join('')+'</div><div class="stageChoices">'+

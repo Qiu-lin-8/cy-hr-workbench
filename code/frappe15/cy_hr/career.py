@@ -1,5 +1,6 @@
 """按员工主键和生效月登记已核实的岗位。仅保存演示档案，不重写原生员工、考核关系或考评。"""
-import frappe
+from . import engine
+frappe = engine.provider()
 
 from .hire import lock
 from .calendar_scope import MONTHS

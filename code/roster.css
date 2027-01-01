@@ -1,6 +1,6 @@
 #dialog:has(#rosterPanel){width:min(540px,94vw);max-height:90dvh;overflow-y:auto}
 #rosterPanel p{color:var(--muted);margin:8px 0 14px}
-#rosterCurrent{padding:14px;background:var(--pale);border-radius:12px;color:var(--green)}
+#rosterCurrent{padding:14px;background:var(--brand-pale);border-radius:12px;color:var(--brand-text)}
 #rosterCurrent p{margin-bottom:0}
 #rosterPanel .rsWhen{display:block;margin-top:2px}
 #rosterPanel .rsConflict{color:var(--warn);font-weight:600}
@@ -17,7 +17,7 @@
 #rosterPanel .rsActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 #rosterPanel .rsActions button{flex:1 auto}
 #rosterPanel button:disabled{cursor:wait;opacity:.65}
-#rosterPanel :is(button,summary):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#rosterPanel :is(button,summary):focus-visible{outline:2px solid var(--brand-text);outline-offset:2px}
 #rosterPanel #rosterError{color:var(--warn);overflow-wrap:anywhere}
 #rosterError:empty{display:none}
 #rosterPreview h3{border-top:1px solid var(--line);padding-top:12px}

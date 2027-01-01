@@ -4,8 +4,8 @@
 .periodCompare p{margin:5px 0 14px;color:#617688;font-size:13px;line-height:1.55}
 .periodCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .periodCards button{padding:12px 14px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:8px;align-content:start;text-align:left;color:#17303e;background:#f7fafb;border:1px solid #e2ebee;font-size:14px;white-space:normal;font-weight:500;transition:background .18s,border-color .18s}
-.periodCards button:hover{border-color:#87c9b7}
-.periodCards button[aria-current=true]{background:#eff9f5;border-color:#49ac92;color:#0a6052}
+.periodCards button:hover{border-color:var(--brand-light)}
+.periodCards button[aria-current=true]{background:var(--brand-pale);border-color:var(--brand);color:var(--brand-text)}
 .periodCards small{font-weight:400;color:#536d7e;font-size:12px}
 .periodMonth{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:3px}
 .periodTotal b{font-size:22px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
@@ -18,10 +18,10 @@
   display:block; text-align:left; line-height:1.45; color:var(--ink); font-weight:400;
 }
 .analyticsBoard .boardStats .statBox:is(:hover,[aria-pressed=true]),
-.analyticsBoard .bench:is(:hover,[aria-pressed=true]) { border-color:#98bfb4; background:#f6fbf9 }
+.analyticsBoard .bench:is(:hover,[aria-pressed=true]) { border-color:var(--brand-line); background:var(--brand-soft) }
 .analyticsBoard .rosterBar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 var(--chart-gap) }
 .analyticsBoard .rosterBar button { font-size:13px; padding:7px 12px; color:#475f69 }
-.analyticsBoard .rosterBar button[aria-pressed=true] { background:var(--green); color:white; border-color:var(--green) }
+.analyticsBoard .rosterBar button[aria-pressed=true] { background:var(--brand-action); color:white; border-color:var(--brand-action) }
 .analyticsBoard .rosterBar small { margin-left:6px; font-size:12px }
 .analyticsBoard .ownerProgress {
   --stages:6; margin-bottom:var(--chart-gap); padding:16px var(--chart-pad) 12px; font-size:13px
@@ -43,7 +43,7 @@
 .analyticsBoard .ownerCell { color:#29546e; background:#edf4f9 }
 .analyticsBoard .ownerCell.peak { color:#8a4a13; background:#fff1dc }
 .analyticsBoard .ownerCell.peak::before { content:''; width:6px; height:6px; transform:rotate(45deg); background:currentColor }
-.analyticsBoard .ownerCell[data-step=published] { color:#066553; background:#e2f5ed }
+.analyticsBoard .ownerCell[data-step=published] { color:var(--success); background:var(--success-soft) }
 .analyticsBoard .ownerCell span { display:none }
 .analyticsBoard .ownerRow button:is(:hover,[aria-pressed=true]) { box-shadow:inset 0 0 0 1px currentColor }
 .analyticsBoard .ownerRow button:focus-visible { outline-offset:-2px }
@@ -52,10 +52,10 @@
   gap:5px; min-width:0; align-self:stretch
 }
 .analyticsStages b { font-weight:650; color:var(--ink) }
-.analyticsStages [aria-pressed=true], .analyticsStages button:hover { background:#e1f2ed; color:#0d6c5e; border-color:#b7ddd1 }
+.analyticsStages [aria-pressed=true], .analyticsStages button:hover { background:var(--brand-pale); color:var(--brand-text); border-color:var(--brand-line) }
 .analyticsBoard .rankPanel { scroll-margin-top:14px }
 .analyticsBoard .rankLegend .link { font-size:12px; font-weight:600 }
-.analyticsBoard #rankChart:focus-visible { outline:2px solid #68a798; outline-offset:2px; border-radius:5px }
+.analyticsBoard #rankChart:focus-visible { outline:2px solid var(--brand-light); outline-offset:2px; border-radius:5px }
 .analyticsBoard .benchMarks { gap:5px; margin:10px -8px -7px }
 .analyticsBoard .bench { display:block; padding:9px 8px; border:1px solid transparent; font-weight:400; text-align:left }
 .analyticsBoard .bench .row { flex-wrap:wrap; gap:3px 10px }
@@ -65,7 +65,7 @@
 .analyticsPerson { min-width:0; overflow-wrap:anywhere; margin:14px 0 18px }
 .analyticsPerson button { font:inherit; width:100%; color:inherit; border:1px solid transparent; text-align:left; padding:0 }
 .analyticsPerson .personalViz button { display:grid; background:none; border-radius:5px }
-.analyticsPerson .personalViz button:hover { background:#e7f2ef }
+.analyticsPerson .personalViz button:hover { background:var(--brand-pale) }
 .analyticsPerson .personalViz .pvItem { min-height:28px }
 .analyticsPerson .personalViz .pvLegend { min-height:20px }
 .analyticsPerson .personalViz .pvTrend { margin-top:14px; padding-top:11px }
@@ -75,27 +75,27 @@
   gap:8px; line-height:1.45; font-size:13px; font-variant-numeric:tabular-nums
 }
 .analyticsPerson .trendRow>:last-child { text-align:right }
-.analyticsPerson .trendRow b { color:var(--green); font-weight:600 }
-.analyticsPerson .trendRow progress { height:7px; width:100%; border:0; min-width:0; appearance:none; border-radius:8px; overflow:hidden; background:#e4eeeb }
-.analyticsPerson .trendRow progress::-webkit-progress-bar { background:#e4eeeb }
-.analyticsPerson .trendRow progress::-webkit-progress-value { background:#2a907e; border-radius:8px }
-.analyticsPerson .trendRow progress::-moz-progress-bar { background:#2a907e; border-radius:8px }
+.analyticsPerson .trendRow b { color:var(--brand-text); font-weight:600 }
+.analyticsPerson .trendRow progress { height:7px; width:100%; border:0; min-width:0; appearance:none; border-radius:8px; overflow:hidden; background:#edf1f3 }
+.analyticsPerson .trendRow progress::-webkit-progress-bar { background:#edf1f3 }
+.analyticsPerson .trendRow progress::-webkit-progress-value { background:var(--brand); border-radius:8px }
+.analyticsPerson .trendRow progress::-moz-progress-bar { background:var(--brand); border-radius:8px }
 .analyticsPerson .metricCards { display:grid; gap:11px }
 .analyticsPerson .metricCard {
   display:block; padding:14px 16px; background:white; border:1px solid #dfe8ea; min-width:0;
   overflow-wrap:anywhere; font-size:13px
 }
-.analyticsPerson .metricHead { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--green); font-size:12px }
+.analyticsPerson .metricHead { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--brand-text); font-size:12px }
 .analyticsPerson .metricHead b { font-size:14px; color:var(--ink) }
-.analyticsPerson .metricCard:hover { border-color:#98bfb4; background:#f8fcfa }
+.analyticsPerson .metricCard:hover { border-color:var(--brand-line); background:var(--brand-soft) }
 .analyticsPerson .metricCells { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:11px 0 5px; gap:8px }
 .analyticsPerson .metricCells span { color:var(--muted); font-size:12px }
 .analyticsPerson .metricCells b { display:block; margin-top:2px; font-weight:600; font-size:13px; color:var(--ink) }
-#archive .analyticsPerson .metricAudit { color:var(--green); font-size:13px; margin-top:13px; width:auto }
+#archive .analyticsPerson .metricAudit { color:var(--brand-text); font-size:13px; margin-top:13px; width:auto }
 :is(.analyticsPerson,#metricEvidence) .targetVisual { display:block; margin:7px 0 2px }
 :is(.analyticsPerson,#metricEvidence) .targetVisual svg { display:block }
 .targetVisual .rail { fill:#edf2f4 }
-.targetVisual .sales { fill:#178a75 }
+.targetVisual .sales { fill:var(--brand) }
 .targetVisual .pay { fill:#618fcb }
 .targetVisual .credit { fill:#466f7d }
 .targetVisual .over { fill:#dd923e }
@@ -104,7 +104,7 @@
 .analyticsPerson .invalidMetric, #metricEvidence .invalidMetric { color:#985124 }
 #dialog:has(#metricEvidence) { width:min(550px,94vw); max-height:90dvh; overflow:auto }
 #metricEvidence { font-size:13px; overflow-wrap:anywhere }
-#metricEvidence .metricWho { margin:0 0 13px; font-weight:600; color:var(--green) }
+#metricEvidence .metricWho { margin:0 0 13px; font-weight:600; color:var(--brand-text) }
 #metricEvidence .metricFacts { background:#f3f7f8; border-radius:10px; padding:15px }
 #metricEvidence .metricRule { color:var(--muted); line-height:1.7; margin:12px 0 }
 #metricEvidence h3 { margin:15px 0 9px; font-size:14px }

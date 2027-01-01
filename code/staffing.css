@@ -9,29 +9,29 @@
 #staffingPanel .spHead>:first-child { min-width:0 }
 #staffingPanel :is(.spTotals,.spCounts) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin-top:16px }
 #staffingPanel .spTotals>div { padding:12px 16px; border-radius:10px; background:#f2f6f7; font-size:12px }
-#staffingPanel .spTotals>div:first-child { background:#e5f4ee; color:#0b6655 }
+#staffingPanel .spTotals>div:first-child { background:var(--brand-pale); color:var(--brand-text) }
 #staffingPanel :is(.spTotals,.spCounts) small { display:block; font-size:12px }
 #staffingPanel :is(.spTotals,.spCounts) strong { display:inline-block; font-size:23px; font-weight:620; margin:3px 4px 0 0 }
 #staffingPanel .spCard { display:grid; grid-template-columns:minmax(0,41fr) minmax(0,59fr); gap:clamp(15px,2.2vw,30px) }
 #staffingPanel .spJob { border-right:1px solid var(--line); padding-right:clamp(15px,2vw,26px) }
-#staffingPanel .spTag { white-space:nowrap; font-size:12px; background:#e8f6ef; color:#086958; padding:3px 9px; border-radius:7px }
+#staffingPanel .spTag { white-space:nowrap; font-size:12px; background:var(--brand-pale); color:var(--brand-text); padding:3px 9px; border-radius:7px }
 #staffingPanel .spTag.waiting { background:#fff2df; color:#985409 }
 #staffingPanel .spBar { margin-top:15px; font-size:13px; color:var(--muted) }
 #staffingPanel .spBar b { color:var(--ink); font-size:26px; font-weight:630 }
-#staffingPanel progress { display:block; min-width:0; width:100%; margin:8px 0 13px; height:8px; appearance:none; border:0; border-radius:6px; overflow:hidden; background:#e4eeeb }
-#staffingPanel progress::-webkit-progress-bar { background:#e4eeeb }
-#staffingPanel progress::-webkit-progress-value { background:#188675; border-radius:6px }
-#staffingPanel progress::-moz-progress-bar { background:#188675; border-radius:6px }
+#staffingPanel progress { display:block; min-width:0; width:100%; margin:8px 0 13px; height:8px; appearance:none; border:0; border-radius:6px; overflow:hidden; background:#edf1f3 }
+#staffingPanel progress::-webkit-progress-bar { background:#edf1f3 }
+#staffingPanel progress::-webkit-progress-value { background:var(--brand); border-radius:6px }
+#staffingPanel progress::-moz-progress-bar { background:var(--brand); border-radius:6px }
 #staffingPanel .spRequest { min-width:0 }
 #staffingPanel .spOrders { min-width:0 }
 #staffingPanel .spJob button { margin-top:12px }
 #staffingPanel .spRequest+.spRequest { border-top:1px solid var(--line); padding-top:18px; margin-top:18px }
 #staffingPanel .spUnplanned .spRequest { margin-top:9px; padding:12px; background:#f7f9fa; border-radius:11px }
-#staffingPanel .spRequest p b { color:var(--green); font-weight:600 }
+#staffingPanel .spRequest p b { color:var(--brand-text); font-weight:600 }
 #staffingPanel [data-plan-action=close] { color:#925126 }
 #staffingPanel .spCounts { grid-template-columns:repeat(3,minmax(0,1fr)); margin:12px 0 4px; padding-top:11px; border-top:1px solid var(--line); font-size:12px }
 #staffingPanel .spCounts strong { font-size:18px }
-#staffingPanel .spHistory { padding:10px 14px; list-style:none; margin:12px 0 0; border-radius:8px; color:#255b50; background:#f0f8f5; font-size:13px }
+#staffingPanel .spHistory { padding:10px 14px; list-style:none; margin:12px 0 0; border-radius:8px; color:var(--ink); background:var(--brand-soft); font-size:13px }
 #staffingPanel .spHistory li+li { margin-top:4px }
 #staffingPanel .spWarn { color:var(--warn) }
 #staffingPanel .spOther { border-top:1px solid var(--line); flex-wrap:wrap; margin-top:10px; padding-top:10px; font-size:13px }
@@ -41,7 +41,7 @@
 #staffingPanel button { font-size:13px; min-width:0; overflow-wrap:anywhere }
 #staffingPanel .spRequest>button,.spButtons,.spApplicants { margin-top:12px }
 .spButtons,.spApplicants { flex-wrap:wrap; gap:8px }
-#staffingPanel .spApplicants button { padding:7px 10px; color:#1b6158; border-color:#d4e5e2 }
+#staffingPanel .spApplicants button { padding:7px 10px; color:var(--brand-text); border-color:var(--brand-line) }
 #dialog:has(#staffingForm) { width:min(560px,94vw); max-height:90dvh; overflow-y:auto }
 #staffingForm { overflow-wrap:anywhere }
 #staffingForm .formFields { margin-top:16px }
