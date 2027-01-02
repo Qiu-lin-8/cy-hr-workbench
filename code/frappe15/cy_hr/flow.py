@@ -79,6 +79,8 @@ def dispatch(data):
         access.validate(view,action)
         if action=='read':
             return present(view)
+        if action=='resume_original':
+            return hire.read_resume(data)
         if action=='detail':
             current=state()
             person=access.member(current,view,data)
@@ -126,6 +128,8 @@ def dispatch(data):
         elif action in ('period_preview','period_confirm'):
             result=archive.periods(data,state()['people'],action=='period_confirm')
             if action=='period_preview':return result
+        elif action=='resume_attach':
+            result=hire.attach_resume(data)
         elif action in ('apply','screen','interview','questions','offer','reject','onboard'):
             require(not frappe.db.exists('Webhook',{'enabled':1}),'启用了外发接口，演示办理已停止')
             plan=None

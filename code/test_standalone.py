@@ -58,7 +58,7 @@ def check(root, webkit):
         assert not z.testzip()
         launcher = 'HR-Workbench/启动 HR工作台.command'
         assert z.getinfo(launcher).external_attr >> 16 == 0o100755 and b'\r' not in z.read(launcher)
-        assert all(n.endswith(('.py','.css','.js','.html','.command','.txt','.tar.gz','.png','.svg')) or
+        assert all(n.endswith(('.py','.css','.js','.html','.command','.txt','.tar.gz','.png','.svg','.pdf')) or
                    '/.deps/' in n for n in z.namelist())
         z.extractall(root)
     training = dict(action='training', employee='HR-EMP-0012', day='2026-12-04',
@@ -77,7 +77,14 @@ def check(root, webkit):
             assert json.load(response)['email']=='test.resume@example.org'
         print('PASS extracted layout links, scripts, skyline, sales template and isolated PDF import',flush=True)
         call = client(url)
-        assert len(call('/flow', {'action':'read'})['people']) == 12
+        initial=call('/flow', {'action':'read'})
+        assert len(initial['people']) == 12
+        demo=next(c for c in initial['candidates'] if c['id']=='sales.ready@example.org')
+        assert demo['resumeFile']['kind']=='pdf'
+        import base64
+        original=call('/resume-original', {'id':demo['id']})
+        assert base64.b64decode(original['content'])==(root/'HR-Workbench/app/assets/demo-resume-fangqing.pdf').read_bytes()
+        assert '方晴' in original['text']
         call('/sync', 0, 400)
         call('/review', 0)
         assert call('/sync', 0)['rows'][0]['receipt']['employee'] == training['employee']

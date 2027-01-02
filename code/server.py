@@ -40,7 +40,7 @@ class App(BaseHTTPRequestHandler):
         self.send_header('Content-Type',kind+('' if kind==XLSX else '; charset=utf-8'))
         self.send_header('Cache-Control','no-store')
         self.send_header('X-Content-Type-Options','nosniff')
-        self.send_header('Content-Security-Policy',"default-src 'self'; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; media-src 'self' blob:; object-src 'none'; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'")
         self.send_header('Content-Length',str(len(body)))
         if filename:
             self.send_header('Content-Disposition','attachment; filename="'+filename+'"')
@@ -97,7 +97,7 @@ class App(BaseHTTPRequestHandler):
             return self.send_error(403)
         try:
             n=int(self.headers.get('Content-Length','0'))
-            if not 0<=n<=LIMIT:
+            if not 0<=n<=(4*((LIMIT+2)//3)+32768 if self.path=='/resume-save' else LIMIT):
                 raise ValueError('每个文件最多 2 MB')
             payload=self.rfile.read(n)
             token=self.headers.get('X-View','')
@@ -217,6 +217,25 @@ class App(BaseHTTPRequestHandler):
             if self.path=='/asr-transcribe':
                 import local_asr
                 return self.output(local_asr.transcribe(payload,self.headers.get('X-ASR-Consent','')))
+            if self.path=='/resume-original':
+                d=json.loads(payload)
+                if not isinstance(d,dict):raise ValueError('请选择候选人')
+                return self.output(self.backend.call('flow',dict(action='resume_original',id=d.get('id'),_view=view)))
+            if self.path=='/resume-save':
+                import resume_batch
+                d=json.loads(payload)
+                if not isinstance(d,dict):raise ValueError('请选择候选人与简历')
+                file=resume_batch.original_file(d.get('filename'),d.get('content'))
+                if d.get('action')=='apply':
+                    data=d.get('candidate')
+                    if not isinstance(data,dict):raise ValueError('请核对候选人信息')
+                    allowed=('name','email','resume','source','resumeOriginal','planId','role','department','requestRef')
+                    data={k:data[k] for k in allowed if k in data}
+                    data['action']='apply'
+                elif d.get('action')=='attach':
+                    data=dict(action='resume_attach',id=d.get('id'))
+                else:raise ValueError('请选择原始简历的保存方式')
+                return self.output(self.backend.call('flow',dict(data,_resumeFile=file,_view=view)))
             if self.path=='/resume-preview':
                 import resume_batch
                 return self.output(resume_batch.preview(payload))
@@ -243,7 +262,7 @@ class App(BaseHTTPRequestHandler):
             if self.path=='/flow':
                 if n>32768: raise ValueError('本次输入内容过长')
                 data=json.loads(payload)
-                if not isinstance(data,dict) or str(data.get('action','')).startswith(('ledger_','period_','roster_','audit_import')):
+                if not isinstance(data,dict) or str(data.get('action','')).startswith(('ledger_','period_','roster_','audit_import','resume_')) or '_resumeFile' in data:
                     raise ValueError('请检查操作参数或通过界面导入已审结果')
                 data['_view']=view
                 return self.output(self.backend.call('flow',data))

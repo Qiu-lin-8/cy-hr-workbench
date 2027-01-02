@@ -47,6 +47,31 @@ def list_candidates():
             c['requestClosed']=True
     return sorted(result,key=lambda r:r.get('updated',''),reverse=True)
 
+
+def save_resume(c, attachment):
+    require(isinstance(attachment,dict) and not c.get('resumeFile'),'原始简历已存在或文件无效')
+    require(attachment.get('kind') in ('pdf','docx','txt') and 0<attachment.get('size',0)<=2097152,
+            '简历文件格式或大小无效')
+    put('resume_file',c['id'],attachment)
+    c['resumeFile']={k:attachment[k] for k in ('name','kind','size','digest')}
+
+def attach_resume(data):
+    ref=text(data,'id','申请编号',140)
+    c=next((x for x in list_candidates() if x['id']==ref),None)
+    require(c,'未找到候选人')
+    save_resume(c,data.get('_resumeFile'))
+    c.pop('requestClosed',None)
+    put('hire',c['id'],c)
+    return {'id':ref,'resumeFile':c['resumeFile']}
+
+def read_resume(data):
+    ref=text(data,'id','申请编号',140)
+    require(any(x['id']==ref and x.get('resumeFile') for x in list_candidates()),'此候选人尚无原始简历')
+    attachment=fetch('resume_file',ref)
+    require(attachment,'原始简历不存在，请核对本机资料')
+    return attachment
+
+
 def opening_for(plan):
     if not plan or plan['role']==ROLE:
         return lock('Job Opening',OPENING)
@@ -92,6 +117,8 @@ def create(data):
     result=base(a,source,resume)
     if original:
         result['resumeOriginal']=original
+    if data.get('_resumeFile'):
+        save_resume(result,data['_resumeFile'])
     for key,label,size in [('requestRef','招聘申请编号',60),('aiNote','原工具分析摘要',600)]:
         if data.get(key):result[key]=text(data,key,label,size)
     result.update(opening=opening.name,role=role)

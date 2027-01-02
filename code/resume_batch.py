@@ -70,6 +70,27 @@ def preview(raw):
     return dict(name=name[1].strip() if name else '', email=email[0] if email else '', text=cleaned)
 
 
+def original_file(name, encoded):
+    import base64
+    import hashlib
+    from pathlib import PurePath
+    if not isinstance(name, str) or not 1 <= len(name) <= 160 or any(c in name for c in '/\\<>\r\n\0'):
+        raise ValueError('请使用有效的简历文件名')
+    if not isinstance(encoded, str) or len(encoded) > 4*((LIMIT+2)//3):
+        raise ValueError('原始简历单份不超过 2 MB')
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError) as exc:
+        raise ValueError('原始简历数据无效，请重新选择') from exc
+    suffix = PurePath(name).suffix.lower()
+    kind = 'pdf' if raw.startswith(b'%PDF-') else 'docx' if raw.startswith(b'PK\x03\x04') else 'txt'
+    if suffix != '.'+kind:
+        raise ValueError('简历文件扩展名与实际内容不符')
+    parsed = preview(raw)
+    return dict(name=name, kind=kind, size=len(raw), digest=hashlib.sha256(raw).hexdigest(),
+                text=parsed['text'], content=encoded)
+
+
 if __name__ == '__main__':
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parent/'.deps'))

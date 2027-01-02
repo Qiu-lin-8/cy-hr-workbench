@@ -48,6 +48,7 @@ def build(brand=False):
         for path in files():
             add('app/code/'+path.relative_to(CODE).as_posix(), path.read_bytes())
         add('app/assets/sky.svg',(PROJECT/'assets'/'sky.svg').read_bytes())
+        add('app/assets/demo-resume-fangqing.pdf',(PROJECT/'assets'/'demo-resume-fangqing.pdf').read_bytes())
         if brand:
             add('app/assets/SUPOR-logo-orange.png', (PROJECT/'assets/SUPOR-logo-orange.png').read_bytes())
         for arch in ('aarch64', 'x86_64'):

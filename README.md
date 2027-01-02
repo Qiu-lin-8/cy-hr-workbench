@@ -1,4 +1,4 @@
-# HR工作台 · v1.6.0
+# HR工作台 · v1.6.1
 
 面向六大人力资源模块的融合工作台，支持 HR、管理层、主管与员工四种视角。统一首页、浅橙色视觉、经营与绩效分析、待办与日程、六个业务模块和本地智能助手。旧经典版链接自动进入融合版。
 
@@ -13,7 +13,11 @@ py -B code/standalone.py
 
 浏览器打开 [HR工作台](http://127.0.0.1:18974/#desk)。首次启动生成虚构样例，已提交的业务保存在本机 `work/fusion/workbench.sqlite3`。
 
-Mac 可以下载 [HR-Workbench-macOS-v1.6.0.zip](https://github.com/Qiu-lin-8/cy-hr-workbench/releases/download/v1.6.0/HR-Workbench-macOS-v1.6.0.zip)，完整解压后双击「启动 HR工作台.command」。包内包含 Apple 芯片和 Intel 两种 Python 运行环境。源码方式运行 `bash code/start-mac.command`。首次使用需要联网安装依赖。新版本使用 `~/Library/Application Support/CY-HR-Fusion068/` 独立演示数据目录，旧版目录可以继续保留。离线包未经 Apple 签名和公证。详见 [使用说明](code/mac-readme.txt)。
+Mac 可以下载 [HR-Workbench-macOS-v1.6.1.zip](https://github.com/Qiu-lin-8/cy-hr-workbench/releases/download/v1.6.1/HR-Workbench-macOS-v1.6.1.zip)，完整解压后双击「启动 HR工作台.command」。包内包含 Apple 芯片和 Intel 两种 Python 运行环境。源码方式运行 `bash code/start-mac.command`。首次使用需要联网安装依赖。新版本使用 `~/Library/Application Support/CY-HR-Fusion068/` 独立演示数据目录，旧版目录可以继续保留。离线包未经 Apple 签名和公证。详见 [使用说明](code/mac-readme.txt)。
+
+## v1.6.1 原始简历
+
+招聘候选人详情新增原件查看和下载。批量导入时自动保留 TXT、DOCX 或文字版 PDF 原文件，历史候选人可补传。PDF 支持浏览器原件预览，其他格式显示原件文字并可下载。原件仅 HR 可访问并保存在本机数据库。独立演示库内置待面试候选人方晴的虚构 PDF 示例，升级时遇到已保存的原件予以保留。
 
 ## v1.6.0 功能
 

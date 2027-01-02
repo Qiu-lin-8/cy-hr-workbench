@@ -5,18 +5,90 @@ const resumeBatch=(()=>{
   function card(c){
     if(!isHR())return '';
     const text=c.resumeOriginal||c.resume||'';
+    const label=c.resumeFile?'查看原始简历 ›':text?'查看简历 / 补传原件 ›':'上传原始简历 ›';
     return '<section class="rbCard"><div class="row"><strong>候选人简历</strong>'+
-      (text?btn('seeResume',c.resumeOriginal?'查看完整文本 ›':'查看已存摘要 ›','link'):'')+
-      '</div><p>'+esc(text||'暂无简历，请向招聘经办人核实原始材料。')+'</p>'+
-      '<small>'+esc(c.source||'来源未登记')+' · '+(c.resumeOriginal?'已导入文本':text?'仅有摘要，未留存原件':'资料缺失')+'</small></section>';
+      btn('seeResume',label,'link')+'</div><p>'+esc(text||'暂无简历，请向招聘经办人核实原始材料。')+'</p>'+
+      '<small>'+esc(c.source||'来源未登记')+' · '+(c.resumeFile?'原件已保存 · '+esc(c.resumeFile.name):'原件未上传')+'</small></section>';
   }
-  function detail(c){
+  async function send(path,payload){
+    const response=await demoFetch(path,{method:'POST',headers:{'X-HR-Demo':'1'},body:JSON.stringify(payload)});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.message||'简历操作失败');
+    return result;
+  }
+  function encode(file){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result).split(',',2)[1]);
+      reader.onerror=()=>reject(Error('无法读取原始简历'));
+      reader.readAsDataURL(file);
+    });
+  }
+  async function saveOriginal(file,payload){
+    if(!/\.(txt|docx|pdf)$/i.test(file.name)||!file.size||file.size>2097152)throw Error('请选择 2 MB 内的 TXT、DOCX 或 PDF 简历');
+    const result=await send('/resume-save',{...payload,filename:file.name,content:await encode(file)});
+    signalRecordChange();
+    return result;
+  }
+  async function detail(c){
     if(!isHR())return;
+    const file=c.resumeFile;
     dialog(c.name+' · 候选人简历','<div class="rbFull"><span>'+esc([c.role,c.source,c.email].filter(Boolean).join(' · '))+'</span>'+
-      (c.resumeOriginal?'<h3>导入文本</h3><p>'+esc(c.resumeOriginal)+'</p>':'<p>仅有登记时的摘要，未留存原件。</p>')+
+      '<section class="rbOriginal">'+(file?'<div class="row"><h3>原始简历</h3><span id="rbOriginalInfo">'+esc(file.name)+' · '+Math.ceil(file.size/1024)+' KB</span></div><div id="rbOriginalLinks" class="rbOriginalLinks">正在读取原文件…</div><div id="rbOriginalContent"></div>':
+      '<div class="row"><h3>原始简历</h3><span>尚未上传</span></div><p>可补传此候选人的原始文件，保存后可随时在这里查看。</p><input type="file" id="rbOriginalPick" accept=".txt,.docx,.pdf"><button type="button" id="rbOriginalSave" class="primary">保存原件</button><p id="rbOriginalStatus" role="status"></p>')+'</section>'+
+      (c.resumeOriginal?'<h3>已核对简历文本</h3><p>'+esc(c.resumeOriginal)+'</p>':'')+
       (c.resume!==c.resumeOriginal?'<h3>简历摘要</h3><p>'+esc(c.resume)+'</p>':'')+'</div>');
-    const viewer=$('body').querySelector('.rbFull');
-    $('dialog').addEventListener('close',()=>viewer.remove(),{once:true});
+    const viewer=$('body').querySelector('.rbFull'),modal=$('dialog'),token=viewToken;
+    let url='';
+    const active=()=>viewer.isConnected&&modal.open&&isHR()&&token===viewToken;
+    modal.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url);viewer.remove()},{once:true});
+    if(!file){
+      $('rbOriginalSave').onclick=async()=>{
+        if(sending||!active())return;
+        const pick=$('rbOriginalPick'),status=$('rbOriginalStatus'),save=$('rbOriginalSave'),selected=pick.files[0];
+        if(!selected){status.textContent='请先选择原始简历文件';return}
+        sending=true;save.disabled=pick.disabled=$('close').disabled=true;
+        try{
+          const state=await saveOriginal(selected,{action:'attach',id:c.id});
+          if(!active())return;
+          flowState=state;
+          paint();
+          const updated=state.candidates.find(x=>x.id===c.id);
+          detail(updated);
+          toast('原始简历已保存');
+        }catch(e){if(active())status.textContent=e.message}
+        finally{sending=false;save.disabled=pick.disabled=$('close').disabled=false}
+      };
+      return;
+    }
+    try{
+      const original=await send('/resume-original',{id:c.id});
+      if(!active())return;
+      const bytes=Uint8Array.from(atob(original.content),x=>x.charCodeAt(0));
+      const mime={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain'}[original.kind];
+      url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+      const links=$('rbOriginalLinks');
+      links.replaceChildren();
+      if(original.kind==='pdf'){
+        const open=document.createElement('a');
+        open.href=url;open.target='_blank';open.rel='noopener';open.textContent='打开原始 PDF';
+        links.append(open);
+      }
+      const download=document.createElement('a');
+      download.href=url;download.download=original.name;download.textContent='下载原始文件';
+      links.append(download);
+      const content=$('rbOriginalContent');
+      if(original.kind==='pdf'){
+        const frame=document.createElement('iframe');
+        frame.src=url;frame.title='原始 PDF 简历';frame.className='rbPdf';
+        content.append(frame);
+      }
+      const heading=document.createElement('h3');
+      heading.textContent=original.kind==='docx'?'原件文字预览（下载可查看原排版）':'原件文字预览';
+      const body=document.createElement('p');
+      body.textContent=original.text;
+      content.append(heading,body);
+    }catch(e){if(active())$('rbOriginalLinks').textContent=e.message}
   }
 
   const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,'');
@@ -153,7 +225,7 @@ const resumeBatch=(()=>{
     const options='<option value="">销售代表（演示） · 无申请号</option>'+plans.map((p,i)=>
       '<option value="'+i+'">'+esc([p.department,p.role,p.requestRef].join(' · '))+'</option>').join('');
     dialog('批量导入简历','<div id="rbRoot">'+
-      '<p class="explain">请选择虚构简历，每份文件限一人。支持 TXT、DOCX、文字版 PDF，每批 10 份，每份 2 MB。只保存核对后的文字，原文件不留存。</p>'+
+      '<p class="explain">请选择虚构简历，每份文件限一人。支持 TXT、DOCX、文字版 PDF，每批 10 份，每份 2 MB。登记后将保存原始文件和核对后的文字，原件仅 HR 可查看。</p>'+
       '<div class="rbTools"><button id="rbChoose" type="button">＋ 选择文件</button>'+
       '<input id="rbFiles" type="file" hidden multiple accept=".pdf,.txt,.docx">'+
       btn('rbDemo','试用 3 份示例','link')+'</div>'+
@@ -236,7 +308,7 @@ const resumeBatch=(()=>{
       refresh();
       for(const file of files){
         report.textContent='正在读取 '+file.name;
-        const r={file:file.name,selected:true,source:'文件导入',job:''};
+        const r={file:file.name,originalFile:file,selected:true,source:'文件导入',job:''};
         try{
           Object.assign(r,await extract(file));
           r.resume=r.text.slice(0,1500).replace(/[\uD800-\uDBFF]$/,'');
@@ -271,7 +343,7 @@ const resumeBatch=(()=>{
           const payload={action:'apply',name:r.name.trim(),email:r.email.trim().toLowerCase(),resume:r.resume.trim(),source:r.source.trim(),resumeOriginal:r.text.trim()};
           if(plan)Object.assign(payload,{planId:plan.id,role:plan.role,department:plan.department,requestRef:plan.requestRef});
           try{
-            const state=await flowApi(payload);
+            const state=await saveOriginal(r.originalFile,{action:'apply',candidate:payload});
             flowState=state;
             r.id=last=state.result.id;
             r.el.open=false;

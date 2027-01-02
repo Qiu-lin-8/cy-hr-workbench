@@ -30,3 +30,5 @@ HR工作台 · 融合独立演示版
 
 运行环境包含 Astral python-build-standalone CPython 3.11.15（20260623），以及 openpyxl、et_xmlfile、defusedxml、pypdf。
 运行环境的许可文件保留在运行时归档内，表格依赖的许可文件位于 app/code/.deps 中。
+
+招聘详情可查看并下载已保存的原始简历。批量导入自动保留原件，历史候选人可补传。原文件保存在本机数据库，仅 HR 可读取。

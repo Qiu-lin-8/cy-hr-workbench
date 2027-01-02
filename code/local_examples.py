@@ -40,3 +40,24 @@ def populate(db):
     c=call('apply',name='方晴',email='sales.ready@example.org',requestRef='DEMO-J01',resume='有门店销售和回款跟进经历。')
     call('screen',id=c['result']['id'],note='请面试确认负责区域')
     install()
+
+
+def populate_demo_resume(db):
+    # Only the known fictional seed is eligible. Never replace an existing original.
+    from base64 import b64encode
+    from pathlib import Path
+    from resume_batch import original_file
+    from cy_hr import hire
+
+    candidate_id='sales.ready@example.org'
+    candidate=db.fetch('hire',candidate_id)
+    if (not candidate or candidate.get('name')!='方晴'
+            or candidate.get('requestRef')!='DEMO-J01'
+            or candidate.get('resumeFile') or db.fetch('resume_file',candidate_id)):
+        return
+    path=Path(__file__).resolve().parents[1]/'assets/demo-resume-fangqing.pdf'
+    if not path.is_file():
+        return
+    attachment=original_file('方晴_销售代表_虚构简历.pdf',b64encode(path.read_bytes()).decode('ascii'))
+    hire.save_resume(candidate,attachment)
+    db.put('hire',candidate_id,candidate)

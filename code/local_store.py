@@ -207,7 +207,7 @@ class LocalStore:
 
     def call(self,action,payload=None):
         from cy_hr import flow
-        read=action!='sync' and (action!='flow' or payload.get('action') in ('read','detail'))
+        read=action!='sync' and (action!='flow' or payload.get('action') in ('read','detail','resume_original'))
         with self.unit(write=not read):
             if action=='flow':
                 view=payload.get('_view') or {}
@@ -255,3 +255,7 @@ class LocalStore:
                 from local_examples import populate
                 populate(self)
                 self.put('control','initialized',dict(version=1))
+            if not self.fetch('control','demo_resume_v1'):
+                from local_examples import populate_demo_resume
+                populate_demo_resume(self)
+                self.put('control','demo_resume_v1',dict(version=1))

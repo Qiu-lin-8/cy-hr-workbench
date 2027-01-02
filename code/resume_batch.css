@@ -54,3 +54,10 @@ dialog:has(#rbRoot),dialog:has(.rbFull){width:min(785px,94vw);max-height:90dvh}
   .rbRow>summary{gap:6px}
   dialog:has(#rbRoot),dialog:has(.rbFull){padding:15px}
 }
+
+.rbOriginal{padding:16px;margin:16px 0;border:1px solid var(--brand-line);border-radius:12px;background:var(--brand-soft)}
+.rbOriginal h3{margin:8px 0}.rbOriginal p{margin:8px 0}
+.rbOriginalLinks{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.rbOriginalLinks a{color:var(--brand-text);background:white;border:1px solid var(--brand-line);border-radius:8px;padding:8px 12px;text-decoration:none}
+.rbOriginal input[type=file]{max-width:100%;margin:8px 8px 8px 0}
+.rbPdf{display:block;width:100%;height:min(62dvh,620px);border:1px solid var(--line);border-radius:8px;background:white}
