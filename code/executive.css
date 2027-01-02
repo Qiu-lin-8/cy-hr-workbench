@@ -1,0 +1,19 @@
+.exOverview{margin-bottom:var(--f-gap);min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 18px 16px}
+.exOverview button{color:inherit;font:inherit;border:0;background:transparent;height:auto;min-width:0;white-space:normal;transition:background-color .16s,color .16s}
+.exOverview button:hover,.exOverview button:focus-visible{background:#fcf5ef;color:var(--brand-text)}
+.exHeading,.exFigures span,.exHeading button{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.exHeading h3{margin:0;font-size:16px}
+.exHeading button{font-size:12px;color:var(--muted);padding:7px}
+.exFigures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.exFigures button{display:grid;align-content:start;justify-content:stretch;text-align:left;gap:4px;padding:12px 14px;background:#f7f8fa;border-radius:10px}
+.exFigures span,.exFigures small{color:var(--muted);font-size:12px;line-height:1.5}
+.exFigures span{font-size:13px}
+.exFigures strong{font-size:clamp(18px,1.6vw,23px);line-height:1.5;font-variant-numeric:tabular-nums}
+.exRisks{display:flex;align-items:center;flex-wrap:wrap;margin-top:12px;gap:6px;font-size:12px}
+.exRisks span{color:var(--muted);margin-right:5px}
+.exRisks button{color:var(--brand-text);background:#fff7f0;padding:6px 10px;border-radius:7px}
+.exNote p{line-height:1.7;font-size:14px;color:var(--muted)}
+.exNote h3{font-size:15px;margin-top:20px}
+@media(max-width:900px){.exFigures{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.exOverview{padding:10px}.exFigures button{padding:10px}.exFigures span{font-size:12px}.exHeading button{padding:8px 0}.exRisks button{padding:8px}.exFigures span svg{flex-shrink:0}}
+@media(prefers-reduced-motion:reduce){.exOverview button{transition:none}}

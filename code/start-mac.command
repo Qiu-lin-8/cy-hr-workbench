@@ -3,7 +3,7 @@
 set -eu
 umask 077
 cd -P "$(dirname "$0")"
-support="$HOME/Library/Application Support/CY-HR-Workbench"
+support="$HOME/Library/Application Support/CY-HR-Fusion068"
 mkdir -p "$support"
 if [ -f app/code/standalone.py ]; then
     case "$(/usr/bin/uname -m)" in
@@ -42,7 +42,7 @@ if [ ! -x "$envdir/bin/python3" ]; then
     python3 -m venv "$envdir"
 fi
 python="$envdir/bin/python3"
-if ! "$python" -I -B -c "import openpyxl, defusedxml, et_xmlfile" 2>/dev/null; then
+if ! "$python" -I -B -c "import openpyxl, defusedxml, et_xmlfile, pypdf" 2>/dev/null; then
     "$python" -m pip install --disable-pip-version-check -r requirements.txt
 fi
 exec "$python" -I -B -X utf8 standalone.py "$@"

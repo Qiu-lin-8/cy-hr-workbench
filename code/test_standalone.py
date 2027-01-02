@@ -58,12 +58,24 @@ def check(root, webkit):
         assert not z.testzip()
         launcher = 'HR-Workbench/启动 HR工作台.command'
         assert z.getinfo(launcher).external_attr >> 16 == 0o100755 and b'\r' not in z.read(launcher)
-        assert all(n.endswith(('.py','.css','.js','.html','.command','.txt','.tar.gz','.png')) or
+        assert all(n.endswith(('.py','.css','.js','.html','.command','.txt','.tar.gz','.png','.svg')) or
                    '/.deps/' in n for n in z.namelist())
         z.extractall(root)
     training = dict(action='training', employee='HR-EMP-0012', day='2026-12-04',
                     course='独立演示重启测试', note='已记录')
     with service(root) as url:
+        opener=request.build_opener(request.ProxyHandler({}))
+        for path in ('/?layout=classic','/?layout=fusion','/sky.svg','/fusion.js','/fusion_stats.js','/fusion_agenda.js','/fusion_search.js','/sales-template.xlsx'):
+            with opener.open(url+path,timeout=10) as response:
+                assert response.status==200 and response.read(),path
+        from test_resume_preview import _pdf
+        payload=json.dumps(dict(role='hr',month='2026-12')).encode()
+        headers={'X-HR-Demo':'1'}
+        with opener.open(request.Request(url+'/view',data=payload,headers=headers),timeout=10) as response:
+            headers['X-View']=json.load(response)['token']
+        with opener.open(request.Request(url+'/resume-preview',data=_pdf(),headers=headers),timeout=15) as response:
+            assert json.load(response)['email']=='test.resume@example.org'
+        print('PASS extracted layout links, scripts, skyline, sales template and isolated PDF import',flush=True)
         call = client(url)
         assert len(call('/flow', {'action':'read'})['people']) == 12
         call('/sync', 0, 400)

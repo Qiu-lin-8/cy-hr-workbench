@@ -118,18 +118,27 @@ def position_result(d,p,r,month):
     """Preserve an independently evaluated score. No invented sales weights or native sales goals."""
     require(type(d.get('version')) is int and d['version']==(r['version'] if r else 0),'该月考评已变化，请重新打开')
     require(not r or r.get('kind')=='external','不能用原表结果覆盖销售考评')
+    selected='ruleId' in d
+    if selected:
+        from . import rules
+        require(d['action']=='weighted_result','方案试算请按分项提交')
+        d=rules.apply(d,p['role'],month)
     value=amount(d.get('score'))
     require(Decimal(value)<=100,'此入口只接收已按百分制评定的月度总分')
     source=text(d,'source','考评表及凭据编号',120)
-    rule=text(d,'rule','原岗位考评方案和版本',80)
+    rule=text(d,'rule','原岗位考评方案和版本',120 if selected else 80)
+    require(selected or not rule.startswith('方案库 · '),'使用方案库时请按生效版本试算')
     criteria=d['criteria'] if d['action']=='weighted_result' else []
     history=list(r['history']) if r else []
     if r:
         require((r['source'],r['rule'],Decimal(r['score']),r.get('criteria',[]))!=(source,rule,Decimal(value),criteria),'本版与原记录相同，请勿重复登记')
-        history.append({k:r.get(k) for k in ('version','updated','score','stage','actor','source','note','reviewer','reviewedAt','rule','criteria')})
-    return dict(employee=p['employee'],month=month,kind='external',criteria=criteria,owner=p['owner'],score=format(Decimal(value),'.2f'),
+        history.append({k:r.get(k) for k in ('version','updated','score','stage','actor','source','note','reviewer','reviewedAt','rule','criteria','effective','ruleId')})
+    result=dict(employee=p['employee'],month=month,kind='external',criteria=criteria,owner=p['owner'],score=format(Decimal(value),'.2f'),
         source=source,rule=rule,effective=month+'-01',stage='scored',history=history,version=d['version']+1,
         updated=stamp(),actor=frappe.session.user,appraisal='',goals=[],rates=[],note='')
+    if selected:
+        result.update(ruleId=d['ruleId'],effective=d['ruleMonth']+'-01')
+    return result
 
 def act(d,p):
     month=d.get('month')
@@ -144,7 +153,7 @@ def act(d,p):
     elif r and r.get('kind')=='external':
         require(d['action']=='review' and r['stage']=='scored','仅允许复核已登记的岗位考评')
         require(type(d.get('version')) is int and r['version']==d['version'] and r['owner']==p['owner'],'版本或考核人已变化，请重新打开')
-        r['history'].append({k:r.get(k) for k in ('version','updated','score','stage','actor','source','rule','criteria')})
+        r['history'].append({k:r.get(k) for k in ('version','updated','score','stage','actor','source','rule','criteria','effective','ruleId')})
         r.update(stage='reviewed',reviewer=d['_reviewer'],reviewedAt=stamp(),note=text(d,'note','复核意见',500),
                  version=r['version']+1,updated=stamp(),actor=frappe.session.user)
     elif d['action']=='plan':

@@ -71,7 +71,7 @@ def _phase(c, month):
     return c['stage']
 
 
-def recruitment(current, month):
+def recruitment(current, month, active=None):
     """Count all active candidates at month end, including requests without a staffing plan."""
     counts = dict(applied=0, screened=0, interviewed=0, offered=0)
     phases = [(_norm(c.get('requestRef')), _phase(c, month)) for c in current['candidates']]
@@ -83,9 +83,11 @@ def recruitment(current, month):
               if p['requestRef'] and p['month'] <= month
               and ((p.get('closedAt') and p.get('closedMonth', '') <= month)
                    or arrived.get(_norm(p['requestRef']), 0) >= p['requested'])}
-    for ref, phase in phases:
+    for candidate, (ref, phase) in zip(current['candidates'], phases):
         if phase in counts and (phase == 'offered' or ref not in closed):
             counts[phase] += 1
+            if active is not None:
+                active.append(dict(id=candidate['id'], stage=phase))
     return counts
 
 

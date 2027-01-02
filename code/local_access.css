@@ -1,0 +1,13 @@
+html[data-accounts]:not([data-signed]) body>:is(header,main){display:none}
+#accessLogin{width:min(400px,92vw);padding:28px;background:white;border:1px solid var(--line);box-shadow:0 16px 48px #49260c0a;border-radius:18px;margin:12vh auto}
+#accessLogin h1{font-size:25px;margin:8px 0 26px}
+#accessLogin small,#workSlots p,#activityList p{font-size:13px;line-height:1.7;color:var(--muted)}
+#accessLogin label{display:grid;gap:7px;margin:14px 0}
+#accessLogin p{font-size:13px;color:#ac4612}
+#activityList>div,#workSlots>div>div{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+#activityList small,#workSlots small{grid-column:1/-1;color:var(--muted);font-size:12px}
+#workSlots [data-restore]{grid-column:2;grid-row:1/span 2;font-size:12px;padding:6px 9px}
+#workSlots #saveSlot{margin-top:6px}
+#exitAccount{padding:6px 9px;font-size:12px}
+html[data-accounts] #sources{max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:620px){#exitAccount{padding:5px;font-size:11px}#workSlots [data-restore]{grid-column:1;grid-row:auto}}

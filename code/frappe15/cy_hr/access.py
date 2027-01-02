@@ -13,7 +13,7 @@ def validate(view,action):
     if action in ('result_question','result_ack'):
         require(role=='employee','当前演示视角无权办理此操作')
     elif role!='hr':
-        require(action in ('read','detail') or (role=='boss' and action in ('staffing_track','work_assign','work_close')) or (role=='manager' and action in ('plan','review','summary')),
+        require(action in ('read','detail') or (role=='boss' and action in ('staffing_track','work_assign','work_close','ledger_send')) or (role=='manager' and action in ('plan','review','summary')),
                 '当前演示视角无权办理此操作')
 
 

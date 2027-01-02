@@ -1,0 +1,216 @@
+/* The two layouts render identical role-scoped records and commands. */
+:root{--f-gap:17px}
+html{scrollbar-gutter:stable}
+html[data-layout=fusion]{--ink:#222b38;--paper:#f5f6f8;--muted:#697584;--line:#e6e9ee;--brand-text:#ad4e1c;--brand-action:#b5501f}
+[data-layout=fusion] body{font-family:"Segoe UI","Microsoft Yahei UI","Pingfang SC",sans-serif}
+[data-layout=fusion] .wrap{max-width:1280px;width:93%}
+[data-layout=fusion] header .regionLogo img{width:131px;filter:saturate(.74) brightness(.92)}
+[data-layout=fusion] header .regionText small{display:none}
+[data-layout=fusion] header .brand{gap:13px}
+[data-layout=fusion] .panel{border-radius:16px;box-shadow:0 2px 5px #252b4103}
+header .top{gap:clamp(17px,2vw,40px)}
+header nav{gap:clamp(14px,1.39vw,26px)}
+header nav button{flex:none;font-size:14px}
+header .perspective{gap:13px;flex:none}
+#layoutToggle{border-color:#e9ddd4;background:#fffaf6;color:#984519;font-size:12px;white-space:nowrap;padding:6px 10px}
+#layoutToggle:hover{background:#faecdf}
+header .switcher{font-size:0;gap:0}
+header .switcher select{font-size:14px;padding:6px 10px}
+header .local{font-size:12px}
+.fusionHero{background: url('/sky.svg') right bottom/auto 100% no-repeat,linear-gradient(103deg,#ffefdf,#fff5ea 46%,#ffe6ca);border-radius:20px;position:relative;margin:21px 0 17px;padding:22px 29px;min-height:166px}
+.fusionHero .fintro{width:min(50%,540px)}
+.fusionHero .fdate{display:flex;align-items:center;gap:9px;font-size:13px;color:#865e42}
+.fusionHero .fdate i{background:currentColor;width:3px;height:3px;border-radius:50%}
+.fusionHero h1{font-size:28px;margin:7px 0 15px;letter-spacing:-.5px}
+.fusionHero>.actions{position:absolute;right:22px;top:19px;gap:9px;max-width:54%;justify-content:flex-end;flex-wrap:wrap}
+.fusionHero>.actions label,.fusionTitle>.actions label,.fusionHero #subjectForm,.fusionTitle #subjectForm{display:flex;gap:8px;align-items:center;font-size:13px;color:#665649}
+.fusionHero>.actions>label{background:rgba(255,255,255,.94);border:1px solid #ecdacc;padding:0 5px 0 12px;border-radius:9px}
+.fusionHero>.actions button,.fusionHero>.actions select,.fusionTitle>.actions :is(button,select),.fusionTitle #subject,.fusionHero #subject{font-size:13px;min-height:36px;padding:7px 13px;background:#ffffffee;border-radius:9px;border:1px solid #ebdbce;color:#484241}
+.fusionHero>.actions>label select{border:0;background:transparent;min-height:34px;padding:4px;color:var(--ink);font-weight:600}
+.fusionHero>.actions button:hover,.fusionTitle>.actions button:hover{color:var(--brand-text);border-color:#cc8968}
+.fusionHero #subjectForm{background:#fff8f1dd;padding-left:12px;border-radius:9px}
+.fusionTitle{display:flex;gap:16px;align-items:center;justify-content:space-between;margin:24px 0;flex-wrap:wrap}
+.fusionTitle h1{margin:7px 0 0}.fusionTitle .actions{gap:10px;flex-wrap:wrap}
+.fusionTitle .fusionFinder{flex:1;max-width:440px;min-width:220px}
+.fusionTitle .eyebrow{font-size:13px}
+.fusionHighlights,.selfContent{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:var(--f-gap);margin-bottom:var(--f-gap)}
+.fusionHighlights.fSingle{grid-template-columns:1fr}
+.fusionHighlights>*{min-width:0}
+#live>.fsRegions{margin-bottom:var(--f-gap)}
+.selfContent>.deskGrid{grid-template-columns:1fr;min-width:0}
+.selfContent>.faScope{align-self:start}
+.inboxFirst .deskGrid{padding-bottom:18px}
+@media(max-width:810px){.inboxFirst .taskQueue{grid-row:1}}
+#queueTitle{scroll-margin-top:114px}
+[data-layout=fusion] .hubRail{margin:0 0 var(--f-gap);gap:11px}
+[data-layout=fusion] .hubTile{border:1px solid var(--line);padding:15px 16px 14px;position:relative;gap:6px;box-shadow:0 2px 4px #151a2703}
+[data-layout=fusion] .hubTile:hover{border-color:#e2bb9e;background:white;box-shadow:0 7px 16px #4327120a}
+[data-layout=fusion] .hubTile span{font-size:15px;color:var(--ink);font-weight:650;gap:10px}
+[data-layout=fusion] .hubTile svg{height:34px;width:34px;padding:7px;border-radius:10px;background:#eaf0fa;color:#466899}
+[data-layout=fusion] .hubTile:nth-child(2) svg{background:#fef0e4;color:#bd5a26}
+[data-layout=fusion] .hubTile:nth-child(3) svg{background:#e7f4ef;color:#247764}
+[data-layout=fusion] .hubTile:nth-child(4) svg{background:#f0edfb;color:#7253b1}
+[data-layout=fusion] .hubTile:nth-child(5) svg{background:#fdf3dc;color:#a17621}
+[data-layout=fusion] .hubTile:nth-child(6) svg{background:#e5f3f9;color:#237698}
+[data-layout=fusion] .hubTile strong{font-size:19px;line-height:1.4;margin-top:2px}
+[data-layout=fusion] .hubTile small{font-size:12px;color:#737c8a;font-weight:400;line-height:1.55}
+[data-layout=fusion] .hubOverview{gap:var(--f-gap);margin-bottom:var(--f-gap)}
+[data-layout=fusion] .hubCount{color:#7a3d1d;border-color:#efceb1;background:linear-gradient(114deg,#f9e4cc,#f2c18d)}
+[data-layout=fusion] .deskGrid{gap:var(--f-gap)}
+body:has(#businessCard[open]){overflow:hidden}
+#businessCard{width:clamp(835px,69vw,1300px);height:clamp(550px,70dvh,940px);max-width:95vw;max-height:94dvh;border-radius:20px;background:#f6f7fa;margin:auto;overflow:auto;overscroll-behavior:contain;padding:0;color:var(--ink);border:none;scroll-padding-top:78px;scrollbar-width:thin}
+#businessCard::backdrop{background:#1f2e4057;backdrop-filter:blur(4px)}
+.moduleNotice{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:17dvh;border-radius:12px;background:#302925;color:white;padding:12px 19px;width:max-content;max-width:min(85vw,550px);box-shadow:0 4px 16px #0a22341a;pointer-events:none}
+#businessCard .fusionModule{padding:0 20px 20px;min-width:0;container-type:inline-size}
+#businessCard #moduleDetail{padding-bottom:0;overflow-wrap:anywhere}
+#businessCard .modHeading{position:sticky;top:0;padding:15px 21px;background:white;margin:0 -20px 18px;z-index:6;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:9px}
+#businessCard .modHeading>div{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#businessCard .modHeading h2{font-size:19px;min-width:0}
+#businessCard #toOverview{background:#f5f6f8;padding:7px 11px;font-size:13px;border-radius:8px;color:var(--ink)}
+#businessCard .deskGrid{padding-bottom:0}
+#businessCard .hubRecruit{margin-bottom:15px}
+#businessCard .hubStages>div{min-width:100px}
+.hireOptions{display:flex;flex-wrap:wrap;gap:8px}
+.modHeading>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hubStages>button{flex:1;min-width:95px;display:block;padding:15px;border-radius:12px;text-align:left;background:var(--brand-soft);border:1px solid #efdac8;font-size:inherit}
+.hubStages>button:hover,.hubStages>button[aria-pressed=true]{border-color:var(--brand-text);background:#feeadd}
+.hireCases{margin-top:16px;padding:19px 24px 10px}
+.hireCases>.row{flex-wrap:wrap;gap:8px;padding-bottom:12px}
+.hireCases h3{margin:0;font-size:16px}
+.hireCases small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.hireCases>button,.recruitPlan{display:grid;width:100%;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(85px,.5fr) minmax(110px,.6fr);text-align:left;align-items:center;gap:10px;border:0;border-top:1px solid var(--line);padding:15px 0;border-radius:0;font-size:14px;font-weight:400;overflow-wrap:anywhere}
+.hireCases>button:hover{background:#fff9f3}
+.hireCases .badge{justify-self:start}
+.hireCases strong{color:var(--brand-text);display:flex;align-items:center;gap:6px;justify-content:end;font-size:13px}
+@media(max-width:760px){
+ .hireCases{padding:16px 15px 7px}
+ .hireCases>button,.recruitPlan{grid-template-columns:1fr 1fr;font-size:13px}
+ .hubRecruit .hireOptions button,.modHeading>div button{font-size:12px;padding:7px 8px}
+ .hubStages>button{padding:10px 11px}
+}
+#businessCard .hubRecruit>.row{align-items:center;flex-wrap:wrap}
+#businessCard .hubRecruit .hireOptions button{padding:9px 13px}
+.hubStages{align-items:stretch}
+.hubStages>button{line-height:inherit;color:var(--ink);font-weight:400}
+.hubStages>button:hover{box-shadow:0 2px 7px #df7d391a}
+#businessCard :where(.panel,.taskRows,.taskRows button){min-width:0}
+#businessCard :where(.panel) .row{flex-wrap:wrap}
+@container(max-width:960px){
+ #businessCard .deskGrid{grid-template-columns:minmax(0,1fr)}
+ #businessCard .deskStack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #businessCard .deskBox{padding:15px}
+}
+@container(max-width:680px){#businessCard .deskStack{display:flex}}
+@media(prefers-reduced-motion:no-preference){#businessCard[open]{animation:openBusiness .23s ease-out}@keyframes openBusiness{from{opacity:0;transform:scale(.975) translateY(8px)}}}
+@media(max-width:1340px){
+ header .top{gap:22px}header nav{gap:16px}header nav button{font-size:13px}header .perspective{gap:9px}
+ header .top .regionLogo{width:110px}header .regionText{font-size:15px;padding-left:10px}
+ header .top .brand{gap:10px}
+ [data-layout=fusion] .hubTile{padding:13px 11px}
+ [data-layout=fusion] .hubTile span{font-size:14px;gap:8px}
+}
+@media(min-width:1031px) and (max-width:1170px){[data-layout=fusion] .hubRail{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}}
+@media(max-width:1220px){
+ header .top{height:auto;display:flex;flex-wrap:wrap;padding-top:12px;gap:6px}
+ header nav{order:3;flex:0 0 100%;min-height:44px;gap:16px;justify-content:space-around;overflow:auto}
+ header nav button{font-size:14px}
+ .fusionHero{background-size:67% auto,cover;padding:21px 23px}
+ .fusionHero .fintro{width:52%}
+ .fusionHero>.actions{max-width:45%;top:17px;right:17px;gap:6px}
+ .fusionTitle .actions{gap:7px}
+ .fusionHighlights{grid-template-columns:minmax(0,1.47fr) minmax(0,1fr)}
+}
+@media(max-width:1030px){
+ [data-layout=fusion] .hubTile{gap:4px;display:grid;grid-template-columns:1fr auto;align-items:center;justify-content:stretch;align-content:start}
+ [data-layout=fusion] .hubTile strong{font-size:16px;margin:0}
+ [data-layout=fusion] .hubTile small{grid-column:1/-1;margin-top:3px}
+ .fusionTitle .actions{width:100%}
+ .fusionHero>.actions label,.fusionHero>.actions button,.fusionHero>.actions select{font-size:12px}
+ .fusionHero>.actions button{padding:7px 9px}
+ :root{--f-gap:13px}
+}
+@media(max-width:890px){
+ .fusionHighlights,.selfContent{grid-template-columns:1fr}
+ .selfContent .deskGrid{padding-bottom:0}
+ .fusionHighlights .faShort,.selfContent .faShort{grid-row:1}
+ .fusionHero>.actions{position:static;max-width:100%;margin-top:14px;justify-content:flex-start;gap:8px}
+ .fusionHero{background-size:69% auto,cover; background-position:right top,center}
+ .fusionHero .fintro{width:66%}
+ .fusionHero h1{font-size:24px}
+ [data-layout=fusion] .hubTile{display:flex;align-items:flex-start;padding:13px 15px}
+ .fusionTitle h1{font-size:24px}
+}
+@media(max-width:720px){
+ header nav{justify-content:flex-start;gap:18px;}header nav button{font-size:13px}
+ header .top .local{font-size:11px}header .top .switcher select{font-size:13px;min-height:33px;padding:4px 6px}
+ .fusionHero{padding:17px 16px;margin:14px 0;border-radius:15px;background-size:67% auto,cover;background-position:right top,center}
+ .fusionHero .fintro{width:100%}.fusionHero .fdate{font-size:12px}
+ .fusionHero .fusionFinder{width:100%}
+ .fusionHero>.actions{gap:6px}
+ .fusionHero>.actions>label{padding-left:8px;gap:3px}
+ .fusionHero>.actions button{padding:5px 9px}
+ .fusionHero #subjectForm{flex-basis:100%;justify-content:flex-start}
+ .fusionHero h1{font-size:23px;margin-bottom:12px}
+ .fusionTitle{display:grid;grid-template-columns:1fr;gap:12px;margin:17px 0}
+ .fusionTitle .fusionFinder{width:100%;max-width:none}
+ .fusionTitle .actions label{font-size:12px}
+ .fusionTitle .actions>button,.fusionTitle>.actions select{padding:6px 9px;font-size:12px}
+ .fusionTitle h1{margin-top:5px;font-size:22px}
+ #businessCard{height:90dvh;border-radius:16px}
+ #businessCard .fusionModule{padding:0 12px 12px}
+ #businessCard .modHeading{margin:0 -12px 12px;padding:12px 13px}
+ #businessCard .modHeading>div{gap:6px}
+ #businessCard .modHeading h2{font-size:17px}
+ #businessCard .modHeading button,#businessCard .hireOptions button{font-size:12px;padding:6px 9px}
+ #businessCard .hubRecruit{padding:15px}
+ #businessCard .hubStages>div{padding:10px 11px}
+ [data-layout=fusion] .hubTile{padding:10px;gap:4px}
+ [data-layout=fusion] .hubTile span{font-size:13px;gap:6px}
+ [data-layout=fusion] .hubTile svg{height:27px;width:27px;padding:5px;border-radius:8px}
+ [data-layout=fusion] .hubTile small{font-size:11px;white-space:normal}
+}
+@media(max-width:620px){
+ header .top .regionLogo{width:100px}header .top .brand{flex-direction:row;gap:9px}
+ header .top .regionText{font-size:14px;padding-left:8px;border-left:1px solid #ddd}
+ header .top .regionText small{display:none}
+ header .top .local{font-size:0;padding:4px;background:transparent}
+ header .top .local i{display:block;width:7px;height:7px}
+ header .top .perspective{gap:5px}
+ #layoutToggle{padding:5px 7px;font-size:11px}
+ [data-layout=fusion] .hubRail{gap:8px}
+ [data-layout=fusion] .hubTile{padding:11px 9px}
+ .fusionHero .actions #deskMonth{padding:4px 1px}
+ .fusionHero .actions button{padding:5px 7px}
+}
+@media(max-width:460px){
+ header .top .perspective{width:100%;justify-content:space-between}
+ header .top .perspective #askHR{font-size:12px;padding-inline:8px}
+ header .top .perspective #askHR::before{content:none}
+ header .top .perspective .local{font-size:11px;gap:4px;padding-inline:3px}
+ header .top .perspective .local i{width:6px;height:6px}
+ .fusionHero>.actions:has(#activityLog),.fusionTitle>.actions:has(#activityLog){
+   display:grid;grid-template-columns:minmax(97px,1.6fr) 1fr 1fr .68fr;gap:5px;width:100%}
+ .fusionHero>.actions:has(#activityLog)>label,.fusionTitle>.actions:has(#activityLog)>label{font-size:0;padding:0;gap:0;min-width:0}
+ .fusionHero>.actions #deskMonth,.fusionTitle>.actions #deskMonth{width:100%;font-size:12px;padding-inline:3px}
+ .fusionHero>.actions:has(#activityLog) button,.fusionTitle>.actions:has(#activityLog) button{font-size:12px;padding-inline:1px;min-width:0}
+}
+@media(max-width:362px){
+ header .top .perspective #askHR{font-size:0}
+ header .top .perspective #askHR::before{content:"AI";font-size:12px}
+ .fusionHero>.actions:has(#activityLog),.fusionTitle>.actions:has(#activityLog){grid-template-columns:1fr 1fr}
+}
+@media(max-width:408px){
+ header .top .regionLogo{width:87px}
+ header .top .local{padding:0}
+ header .top .regionText{font-size:13px}
+ header .top .switcher select{padding:4px}
+ .fusionHero>.actions>label{font-size:0;padding:0 4px;gap:0}
+ .fusionHero #deskMonth{font-size:13px}
+ .fusionTitle .actions{flex-wrap:wrap}
+}
+@media(max-width:350px){
+ header .top .brand{gap:4px}header .top .regionLogo{width:68px}
+ header .top .regionText{font-size:12px;padding-left:4px}
+ header .top .switcher select{font-size:12px}header .top .perspective{gap:3px}
+ #layoutToggle{padding-inline:4px;font-size:10px}
+}

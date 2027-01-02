@@ -51,7 +51,7 @@
     // Keep the management branch independent of every personal field.
     let body='<p class="incNote">管理层仅查看处理进度。凭证和个人明细由 HR 核对。</p>';
     if(hr()){
-      body='<p class="incNote">'+(fresh?'沿用已复核或已发布的月考版本，金额按原表登记，分数不直接换算奖金。':
+      body='<p class="incNote">'+(fresh?'可引用已复核或已发布的月考试算奖励，原表合计与凭据仍由经办人填写。':
         d.eligible.length?'当前可关联的月考均已有记录。':'需要本月已复核的个人考评和唯一工号才能登记。')+'</p>'+
         '<div class="incRecords">'+d.rows.map((r,i)=>rowCard(r,i,d)).join('')+'</div>';
     }
@@ -69,6 +69,25 @@
   function part(x={}){
     return '<div class="incPart">'+field('分项名称','label',x.label)+field('金额（元）','amount',x.amount,14)+
       '<button type="button" data-inc-remove aria-label="移除此分项">移除</button></div>';
+  }
+  const estimatePrefix='奖励试算（演示）·';
+  const estimateField='<details id="incEstimate"><summary>按本月考评试算奖励 · 演示</summary>'+
+    '<small>演示算法，非客户制度。奖金基数 × 本版得分 ÷ 100，四舍五入至分。仅用于核对，不发薪。</small>'+
+    '<label>奖金基数（元）<input id="incBase" inputmode="decimal" maxlength="13" placeholder="请填写正数，最多两位小数"></label>'+
+    '<output id="incPreview" aria-live="polite"></output><button type="button" id="incAdopt" disabled>确认带入试算分项</button>'+
+    '<small>原表合计和来源须另填。修改试算后再次带入，只更新该项。</small></details>';
+  function estimate(base,review){
+    const cents=s=>/^\d{1,10}(\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):null;
+    const b=cents(base),pct=cents(String(review.score));
+    if(!b||pct===null||pct>10000)return null;
+    const amount=Number((BigInt(b)*BigInt(pct)+5000n)/10000n)/100;
+    return {label:estimatePrefix+'v'+review.reviewVersion+'·'+(b/100).toFixed(2)+'×'+(pct/100).toFixed(2)+'÷100',amount:amount.toFixed(2)};
+  }
+  function estimateRow(x){
+    if(!x.label.startsWith(estimatePrefix))return part(x);
+    return '<div class="incPart incEstimateRow"><b>'+esc(x.label)+'</b><span>'+esc(x.amount)+' 元</span>'+
+      '<input type="hidden" name="label" value="'+esc(x.label)+'"><input type="hidden" name="amount" value="'+esc(x.amount)+'">'+
+      '<button type="button" data-inc-remove aria-label="移除奖励试算">移除</button></div>';
   }
   function bindSubmit(form,payload,success){
     form.onsubmit=async event=>{
@@ -92,8 +111,8 @@
       '<div id="incentiveBasis"></div>'+
       (r?'<p class="incWarn">更正后须重新复核，原记录保留。'+(r.stage==='stale'?'原考评第 '+r.reviewVersion+' 版已失效，请按新版核对。':'')+'</p>':
         '<button type="button" id="incentiveDemo">填入虚构分项样例</button>')+
-      field('原表名称及行号或凭据编号','source',r?.source,120)+
-      '<div id="incentiveParts">'+(r?.parts||[{}]).map(part).join('')+'</div>'+
+      estimateField+field('原表名称及行号或凭据编号','source',r?.source,120)+
+      '<div id="incentiveParts">'+(r?.parts||[{label:''}]).map(estimateRow).join('')+'</div>'+
       '<button id="incentiveAdd" type="button">＋ 增加分项</button>'+
       field('原表合计（元）','total',r?.total,14)+
       '<div id="incentiveBalance" aria-live="polite"></div>'+
@@ -107,17 +126,45 @@
     const source=()=>choices[choice.selectedIndex];
     const lines=()=>[...list.children].map(el=>({label:el.querySelector('[name=label]').value.trim(),amount:el.querySelector('[name=amount]').value.trim()}));
     const cents=s=>/^-?[0-9]{1,10}(\.[0-9]{1,2})?$/.test(s)?Math.round(Number(s)*100):null;
+    const base=$('incBase'),preview=$('incPreview'),adopt=$('incAdopt');
+    function updatePreview(){
+      const calc=estimate(base.value.trim(),source());
+      const existing=list.querySelector('.incEstimateRow');
+      const full=!existing&&list.children.length>=12&&lines().every(x=>x.label||x.amount);
+      const unchanged=existing&&calc&&existing.querySelector('[name=label]').value===calc.label&&
+        existing.querySelector('[name=amount]').value===calc.amount;
+      adopt.disabled=!calc||full||unchanged;
+      adopt.textContent=unchanged?'当前分项已带入':existing?'确认更新试算分项':'确认带入试算分项';
+      preview.textContent=(calc?calc.label.slice(estimatePrefix.length)+' = '+fmt(calc.amount)+' 元':
+        base.value?'请核实奖金基数，最多十位整数、两位小数。':'引用考评第 '+source().reviewVersion+' 版 · '+source().score+' 分')+
+        (full?' · 已有 12 项，请先移除一项。':'');
+    }
+    function clearEstimate(){
+      base.value='';$('incEstimate').open=false;
+    }
+    base.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+    adopt.onclick=()=>{
+      const calc=estimate(base.value.trim(),source());
+      if(!calc||adopt.disabled)return;
+      const existing=list.querySelector('.incEstimateRow')||list.children[lines().findIndex(x=>!x.label&&!x.amount)];
+      if(existing)existing.outerHTML=estimateRow(calc);
+      else if(list.children.length<12)list.insertAdjacentHTML('beforeend',estimateRow(calc));
+      balance();
+      list.querySelector('.incEstimateRow').scrollIntoView({block:'nearest'});
+    };
     function balance(){
       const amounts=lines().map(x=>cents(x.amount)),total=cents(val('total'));
       const subtotal=amounts.reduce((a,b)=>a+b,0);
       $('incentiveBalance').textContent=total===null||total<0||amounts.includes(null)?'请填齐分项金额和原表合计，空白不计作零。':
         '分项小计 '+fmt(subtotal/100)+' 元　·　原表合计减小计 '+fmt((total-subtotal)/100)+' 元';
-      for(const button of list.querySelectorAll('button'))button.disabled=amounts.length===1;
+      for(const button of list.querySelectorAll('button'))button.disabled=amounts.length===1&&!button.closest('.incEstimateRow');
       $('incentiveAdd').disabled=amounts.length>=12;
+      updatePreview();
     }
     if(employee)choice.value=employee;
     $('incentiveBasis').innerHTML=basis(source());balance();
     choice.onchange=()=>{
+      clearEstimate();
       $('incentiveBasis').innerHTML=basis(source());
       list.innerHTML=part();
       for(const name of ['source','total','adjustment','voucher','reason'])form.elements[name].value='';
@@ -129,18 +176,30 @@
       list.insertAdjacentHTML('beforeend',part());balance();list.lastElementChild.querySelector('input').focus();
     };
     list.onclick=e=>{
-      if(!e.target.closest('[data-inc-remove]')||list.children.length===1)return;
-      e.target.closest('.incPart').remove();balance();
+      if(!e.target.closest('[data-inc-remove]'))return;
+      if(list.children.length===1)list.innerHTML=part();
+      else e.target.closest('.incPart').remove();
+      balance();
     };
     if(!r)$('incentiveDemo').onclick=()=>{
+      clearEstimate();
       form.elements.source.value='虚构激励表 J-08 第 2 行';
       list.innerHTML=['360','180','120'].map((amount,i)=>part({label:'虚构分项 '+(i+1),amount})).join('');
       form.elements.total.value='860';
       for(const name of ['adjustment','voucher','reason'])form.elements[name].value='';
       balance();
     };
-    bindSubmit(form,()=>({action:'incentive_save',...key(source(),r),source:val('source'),total:val('total'),
-      parts:lines(),adjustment:val('adjustment'),voucher:val('voucher'),reason:val('reason')}),'已保存激励核对记录，未执行发放');
+    bindSubmit(form,()=>{
+      const parts=lines();
+      for(const [i,row] of parts.entries()){
+        if(!row.label.startsWith(estimatePrefix))continue;
+        const calc=estimate(row.label.split('·').at(-1).split('×')[0],source());
+        if(!list.children[i].classList.contains('incEstimateRow')||!calc||row.label!==calc.label||row.amount!==calc.amount)
+          throw Error('原试算与当前考评版本不符，请更新奖励试算或移除该项。');
+      }
+      return {action:'incentive_save',...key(source(),r),source:val('source'),total:val('total'),
+        parts,adjustment:val('adjustment'),voucher:val('voucher'),reason:val('reason')};
+    },'已保存激励核对记录，未执行发放');
   }
   function confirmRow(r){
     dialog('确认激励核对','<form id="incentiveForm" autocomplete="off"><b>'+esc(r.name+' · '+r.number+' · '+r.month)+'</b>'+

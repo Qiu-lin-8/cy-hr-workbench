@@ -84,10 +84,14 @@ def create(data):
     require(re.fullmatch(r'[a-z0-9][a-z0-9._+-]{0,60}@example\.(com|org)',email),'仅使用 example.org 或 example.com 的虚构邮箱')
     require(not frappe.db.exists('Job Applicant',{'email_id':email}),'此邮箱已有申请，打开原候选人即可继续')
     resume=text(data,'resume','简历摘要',1500)
+    # Only HR can read candidate records. Keep imported text separate from the reviewed summary.
+    original=text(data,'resumeOriginal','简历文本',6000) if data.get('resumeOriginal') else ''
     source=text(data,'source','来源',35) if data.get('source') else '内部推荐'
     a=frappe.get_doc(dict(doctype='Job Applicant',job_title=opening.name,email_id=email,applicant_name=name,
                designation=role,status='Open',country='China',currency='CNY',cover_letter=resume)).insert()
     result=base(a,source,resume)
+    if original:
+        result['resumeOriginal']=original
     for key,label,size in [('requestRef','招聘申请编号',60),('aiNote','原工具分析摘要',600)]:
         if data.get(key):result[key]=text(data,key,label,size)
     result.update(opening=opening.name,role=role)

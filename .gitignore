@@ -24,3 +24,8 @@
 **/*.png
 **/*.mp4
 **/node_modules/
+
+# Shared artwork needed for the fusion workbench.
+!/assets/
+/assets/*
+!/assets/sky.svg

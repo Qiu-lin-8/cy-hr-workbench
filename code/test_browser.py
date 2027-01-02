@@ -8,7 +8,7 @@ TMP.mkdir(parents=True, exist_ok=True)
 os.environ['TEMP'] = os.environ['TMP'] = str(TMP)
 from playwright.sync_api import sync_playwright, expect
 
-BASE = 'http://127.0.0.1:18965/'
+BASE = os.environ.get('HR_LAYOUT_TEST_URL','http://127.0.0.1:18974')+'/'
 READ_ONLY = '--read-only' in sys.argv
 
 
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
 
     def guard(route):
         req = route.request
-        if req.url.startswith(BASE) and (req.method == 'GET' or req.url in (BASE + 'demo', BASE + 'view')
+        if req.url.startswith(BASE) and (req.method == 'GET' or req.url in (BASE + 'demo', BASE + 'view', BASE + 'planner')
                 or (req.url == BASE + 'flow' and req.post_data_json == {'action': 'read'})
                 or (not READ_ONLY and req.url[len(BASE):] in ('review', 'weight', 'export', 'import-preview', 'import'))):
             return route.continue_()
@@ -69,8 +69,8 @@ with sync_playwright() as pw:
 
     page.route('**/*', guard)
     page.goto(BASE + '#home')
-    expect(page).to_have_title('HR工作台')
-    expect(page.locator('header .brand')).to_have_text('HR工作台')
+    expect(page).to_have_title('HR工作台 · 融合版')
+    expect(page.locator('header .brand')).to_contain_text('HR工作台')
     page.wait_for_selector('#monthly #confirm')
     expect(page.locator('#home')).to_have_class('current')
     page.screenshot(path=TMP / 'desktop.png', full_page=True)

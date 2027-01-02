@@ -3,7 +3,7 @@
 // Literal matching only. A highlighted phrase does not validate a judgment.
 const hrAssist=(()=>{
   const canHire=()=>typeof roleView!=='undefined' && roleView.role==='hr';
-  const writable=c=>canHire()&&['applied','screened'].includes(c.stage);
+  const writable=c=>canHire()&&!c.requestClosed&&['applied','screened'].includes(c.stage);
   const saved=c=>Array.isArray(c.questions)?c.questions:[];
   const context=el=>flowState.candidates.find(c=>c.id===el.closest('[data-assist-id]')?.dataset.assistId);
   // Keep punctuation inside citations, including a quoted full sentence.
@@ -99,6 +99,7 @@ const hrAssist=(()=>{
       (list.length?'<p class="asHint">选择一条判断，核对简历中的相同文字。匹配仅供定位，结论请人工核实。</p>'+
         '<div class="asClaims">'+claims+'</div>':'<p class="asHint">未录入外部分析，可直接按简历准备面试。</p>')+
       '<div class="asFocus" aria-live="polite">'+focusClaim(c,0)+'</div>'+
+      (writable(c)&&typeof hrInterview!=='undefined'?hrInterview.intro(c):'')+
       '<div class="asHeading"><b>面试问题清单 · '+questions.length+'</b>'+
       (writable(c)?button('questions',questions.length?'管理问题':'添加问题'):'')+'</div>'+
       (questions.length?'<ol class="asQuestions">'+questions.map(q=>'<li><b>'+esc(q.question)+'</b>'+
@@ -121,10 +122,13 @@ const hrAssist=(()=>{
     if(action==='questions'){
       return shell(item,'<p class="asHint">确认后保存，最多 6 条。没有原文依据时请将引文留空，面试时再核实。</p>'+
         '<div class="asSource"><b>简历摘要</b><p>'+esc(item.resume)+'</p></div>'+
+        (typeof hrInterview==='undefined'?'':hrInterview.prompts(item))+
         '<div class="asItems">'+questions.map(questionRow).join('')+'</div>'+button('add','＋ 新增问题'));
     }
-    if(action==='interview'&&questions.length){
-      return shell(item,'<div class="asHeading"><b>逐项面试核实</b><small>共 '+questions.length+' 项</small></div>'+
+    if(action==='interview'){
+      const guide=typeof hrInterview==='undefined'?'':hrInterview.panel(item);
+      if(!questions.length)return guide?shell(item,guide):'';
+      return shell(item,guide+'<div class="asHeading"><b>逐项面试核实</b><small>共 '+questions.length+' 项</small></div>'+
         questions.map((q,i)=>'<label>'+(i+1)+'. '+esc(q.question)+
           (q.evidence?'<small>简历原文　'+esc(q.evidence)+'</small>':'')+
           '<textarea class="asAnswer" rows="2" maxlength="400" required placeholder="记录实际答复，未核实请说明原因"></textarea></label>').join(''));
@@ -133,6 +137,7 @@ const hrAssist=(()=>{
   }
   function payload(action,item,form,payload){
     if(action!=='questions'&&action!=='interview')return;
+    if(action==='interview'&&typeof hrInterview!=='undefined')hrInterview.append(form,payload);
     payload.questionVersion=item.questionVersion||0;
     if(action==='questions'){
       const seen=new Set();
@@ -173,6 +178,24 @@ const hrAssist=(()=>{
       return;
     }
     if(!writable(c))return;
+    if(action==='guide'){
+      edit('questions',c);
+      return;
+    }
+    if(action==='suggest'){
+      const q=hrInterview.suggestion(c,Number(hit.dataset.idx));
+      if(!q)return;
+      const fields=[...root.querySelectorAll('.asPrompt')];
+      const existing=fields.find(el=>el.value.trim()===q.question);
+      if(existing){existing.focus();return}
+      const blank=fields.find(el=>!el.value.trim()&&!el.closest('.asQuestion').querySelector('.asQuote').value.trim()&&!el.closest('.asQuestion').querySelector('.asJudgment'));
+      if(blank){
+        blank.value=q.question;
+        blank.closest('.asQuestion').querySelector('.asQuote').value=q.evidence;
+        blank.focus();
+      }else addQuestion(root,q);
+      return;
+    }
     if(action==='remove'){
       hit.closest('.asQuestion').remove();
       root.querySelector('[data-assist="add"]').focus();

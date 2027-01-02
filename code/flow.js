@@ -1,6 +1,6 @@
 'use strict';
 // Each transition is committed by Frappe before replacing the in-memory view.
-const live=$('live'), flowPages=['desk','dashboard','hiring','employees','reviews','home'];
+const live=$('live'), flowPages=['desk','calendar','inbox','operations','dashboard','hiring','employees','reviews','home'];
 const phases={published:'已发布',applied:'待初筛',screened:'待面试',interviewed:'待录用确认',offered:'待入职',hired:'已入职',rejected:'已终止',new:'待定目标',planned:'待录实绩',scored:'待复核',reviewed:'已复核',draft:'考评草稿'};
 const actions={position_result:'登记岗位月考',questions:'面试清单',apply:'登记候选人',screen:'初筛通过',interview:'完成面试',offer:'确认录用',onboard:'办理入职',reject:'终止招聘',plan:'设置月度目标',score:'录入实绩',review:'复核考评'};
 let flowState, chosen=history.state?.chosen||{}, monthById=history.state?.monthById||{}, viewId='hiring', seq=0, sending=false, query='',tab='all';
@@ -22,13 +22,24 @@ async function flowApi(payload){
   const r=await demoFetch('/flow',{method:'POST',headers:{'Content-Type':'application/json','X-HR-Demo':'1'},body:JSON.stringify(payload)});
   const result=await r.json();
   if(!r.ok)throw Error(result.message||'本机服务暂时不可用');
+  if(!['read','detail'].includes(payload.action))signalRecordChange();
   return result;
 }
 function selectPage(id){
+  const previous=viewId;
+  if(id==='inbox'&&previous!==id){deskFilter='priority';deskOwner=''}
+  if(id==='desk'&&previous==='inbox'){deskFilter='';deskOwner=''}
+  if(['desk','inbox'].includes(previous)&&previous!==id)deskModule='';
   viewId=id; tab='all';query='';seq++;
   for(const n of flowPages)$(n).classList.toggle('current',id===n);
+  const target=$(id),nav=target.parentElement;
+  if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=target.offsetLeft-nav.offsetLeft-(nav.clientWidth-target.offsetWidth)/2;
   $('monthly').inert=$('monthly').hidden=id!=='home';live.hidden=id==='home';
-  history.replaceState({chosen,monthById},'','#'+id);
+  const different=location.hash&&location.hash!=='#'+id;
+  if(different&&!switching)history.pushState({chosen,monthById},'','#'+id);
+  else history.replaceState({chosen,monthById},'','#'+id);
+  if(previous!==id)window.scrollTo(0,0);
+  if(id==='home')live.replaceChildren();
 }
 async function openHR(id,key,local=false){
   if(sending)return;
@@ -43,6 +54,7 @@ async function openHR(id,key,local=false){
       const next=await flowApi({action:'read'});
       if(index!==seq)return;
       flowState=next;
+      if(id==='desk'||id==='inbox')pendingRefresh=false;
     }catch(e){
       if(index===seq){
         flowState=null;
@@ -57,7 +69,10 @@ async function openHR(id,key,local=false){
     if(viewId==='employees'&&detailFrom==='dashboard'&&flowState.people.some(p=>p.employee===key&&visibleDuring(p,boardFilter.month)))monthById[key]=boardFilter.month;
     chosen[id]=byNumber?.employee||key;
   }
-  if(id==='desk')paintDesk();else if(id==='dashboard')paintBoard();else paint();
+  if(id==='desk'||id==='inbox')paintDesk();
+  else if(id==='calendar')paintFusionCalendar();
+  else if(id==='operations')paintFusionOperations();
+  else if(id==='dashboard')paintBoard();else paint();
   if(key&&innerWidth<=910)$('archive')?.scrollIntoView({block:'start'});
 }
 function paint(){
@@ -65,11 +80,12 @@ function paint(){
   const top=hire?'招聘入职':emp?'员工档案':'绩效考核';
   const description=roleView.role==='manager'?esc(roleView.subject)+' · '+roleView.month+' 分管范围':hire?'按原申请、岗位和面试进度跟踪':emp?'河南省代理 · 虚构员工':'按岗位匹配考评方式 · 本机演示';
   const refreshing=btn('reload','刷新','refresh');
-  const op=roleView.role!=='hr'?'':hire?btn('addCandidate','＋ 登记候选人','primary'):emp?btn('hireLink','办理入职','primary'):btn('sheetLink','表格复核');
+  const op=roleView.role!=='hr'?'':hire?btn('batchCandidates','批量导入简历')+btn('addCandidate','＋ 登记候选人','primary'):emp?btn('hireLink','办理入职','primary'):btn('ledgerImport','销售实绩联动','primary')+btn('sheetLink','表格复核');
   live.innerHTML='<div class="page-head"><div><div class="eyebrow">'+description+'</div><h1>'+top+'</h1></div><div class="actions">'+refreshing+op+'</div></div>'+
     '<div id="liveFilters" class="flowFilters"></div><div class="flowGrid '+(hire?'recruitGrid':'')+'"><section class="panel roster"><div class="toolbar"><h3>'+(hire?'候选人':emp?'员工名册':'考评名单')+'</h3><label class="search">'+svg('glass',16)+'<input id="flowSearch" maxlength="80" placeholder="'+(hire?'姓名、邮箱或申请号':'姓名或编号')+'" aria-label="查找人员" value="'+esc(query)+'"></label></div><div id="peopleList"></div></section><section id="archive" class="panel"></section></div>'+
     '<footer><span>河南省代理 · 本机演示数据</span><span>演示视角 · 本机记录，不会发送通知</span></footer>';
   bind('reload',()=>openHR(viewId));bind('addCandidate',()=>edit('apply'));
+  bind('batchCandidates',()=>resumeBatch.open());
   bind('hireLink',()=>{chosen.hiring=flowState.candidates.find(c=>c.stage==='offered')?.id;openHR('hiring',chosen.hiring,true)});
   bind('sheetLink',()=>openHR('home'));
   $('flowSearch').oninput=e=>{query=e.target.value;listView()};
@@ -114,6 +130,7 @@ function candidate(c){
   }).join('');
   const dismiss=['applied','screened','interviewed'].includes(c.stage)?btn('reject','终止招聘','plain'):'';
   $('archive').innerHTML='<div class="candidate"><div class="row">'+staff({name:c.name,emp:c.role,key:flowState.candidates.indexOf(c)})+tag(c.stage)+'</div>'+
+     resumeBatch.card(c)+
      (idx<0?textBox('终止原因',c.reason):'<div class="milestones">'+bar+'</div>')+
      (c.requestClosed?'<div class="stepAction">原单已关闭或到齐，保留原阶段。'+dismiss+'</div>':'')+
      (next?'<div class="stepAction">'+dismiss+btn('advance',next==='employee'?'查看员工档案':({screen:'填写初筛意见',interview:'记录面试',offer:'确认录用',onboard:'办理入职'})[next],'primary')+'</div>':'')+
@@ -126,6 +143,7 @@ function candidate(c){
      (c.events.length?'<details><summary>办理记录 · '+c.events.length+' 步</summary>'+c.events.map(ev=>pair(actions[ev.action],ev.at)).join('')+'</details>':'')+'</div>';
   bind('advance',()=>next==='employee'?openHR('employees',c.employee,true):edit(next,c));
   bind('reject',()=>edit('reject',c));
+  bind('seeResume',()=>resumeBatch.detail(c));
   bind('sameRequest',()=>{
     query=c.requestRef;tab='all';$('flowSearch').value=query;listView();
     $('flowSearch').focus();
@@ -146,11 +164,13 @@ function profile(p,emp){
   if(typeof p.eligibleMonths?.[m]==='boolean'){
     card+='<p class="explain">'+(p.eligibleMonths[m]?'已列入当月应考名单。':'本月名单外，已有记录保留，不计入应考进度。')+'</p>';
   }
-  if(res!=null)card+='<div class="score big"><strong>'+esc(res)+'</strong><small> / 100 分</small></div>';
+  if(hr&&!external&&r?.source?.startsWith('销售实绩单 '))card+='<button class="link" data-ledger-source="'+esc(m)+'">查看本月销售来源与版本 ›</button>';
+    if(res!=null)card+='<div class="score big"><strong>'+esc(res)+'</strong><small> / 100 分</small></div>';
   if(!r)card+=external?'<p class="explain">等待 HR 登记岗位原表的百分制总分和凭据。</p>':'<p class="explain">待确认当月目标。缺少实绩时不计分。</p>';
   if(!emp){
     let ops='';
     if(external&&hr)ops+=btn('recordResult',r?'更正岗位结果':'登记岗位月考','primary')+btn('criteriaForm',r?.criteria?.length?'更正分项':'按指标试算');
+    if(external&&hr&&!old)ops+=window.roleRuleButtons?.(p,m,r)||'';
     if(!external&&!old&&reviewer&&!r)ops+=btn('doScore','设置月度目标','primary');
     if(!old&&hr&&s==='planned')ops+=btn('doScore','录入实绩','primary');
     if(!external&&!old&&hr&&res!=null)ops+=btn('correct','更正实绩');
@@ -356,6 +376,9 @@ function edit(action,item={},record){
 }
 
 bind('dashboard',()=>openHR('dashboard'));
+bind('inbox',()=>{deskFilter='priority';deskOwner='';openHR('inbox')});
+bind('calendar',()=>openHR('calendar'));
+bind('operations',()=>openHR('operations'));
 bind('reviews',()=>openHR('reviews'));
 function returnToDesk(){
   if(sending)return;
@@ -373,4 +396,4 @@ window.addEventListener('hashchange',()=>{
   const dest=location.hash.slice(1);
   if(!sending&&!$('dialog').open&&flowPages.includes(dest)&&dest!==viewId)openHR(dest);
 });
-startDesk();
+if(document.documentElement.dataset.accounts)startAccount();else startDesk();

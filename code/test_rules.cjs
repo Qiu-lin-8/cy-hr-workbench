@@ -1,0 +1,75 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+const fs=require('node:fs');
+(async()=>{
+  const port=process.env.HR_TEST_PORT;
+  if(!port||port==='18974')throw Error('Use test_preview.py rules for disposable data');
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  fs.mkdirSync('work/rules',{recursive:true});
+  try{
+    for(const [layout,w,role,number,expected] of [['fusion',1360,'订单专员','S031','91.50'],['classic',390,'信息专员','P021','89.50']]){
+      const page=await browser.newPage({viewport:{width:w,height:880},locale:'zh-CN'});
+      page.setDefaultTimeout(12000);
+      const errors=[];
+      page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
+      const click=s=>page.locator(s).first().click();
+      const fit=async key=>{
+        await page.waitForTimeout(280);
+        const widths=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.getElementById('dialog').scrollWidth-document.getElementById('dialog').clientWidth]);
+        assert.ok(widths.every(i=>i<=1),key+' '+widths);
+        await page.screenshot({path:'work/rules/'+key+w+'.png'});
+      };
+      await page.goto(`http://127.0.0.1:${port}/?layout=${layout}#desk`);
+      await click('[data-module=performance]');
+      await click('#manageRules');
+      await page.selectOption('#rrRole',role);
+      await click('#rrCreate');await click('#rrSample');
+      await page.locator('#rrRows [name=weight]').first().fill('66');
+      assert.ok(await page.locator('#rrSave').isDisabled());
+      await page.locator('#rrRows [name=weight]').first().fill('65');
+      await fit('create');
+      await click('#rrSave');
+      await page.waitForSelector('#rrRole');
+      assert.ok((await page.textContent('.rrPane .rrBanner')).includes('65%'));
+      await fit('library');
+      const person=page.locator('.rrPerson').filter({hasText:number});
+      assert.ok((await person.textContent()).includes(expected));
+      await person.locator('button').click();
+      await page.fill('#rrForm [name=points0]','90');
+      assert.ok(await page.locator('#rrSave').isDisabled());
+      await page.fill('#rrForm [name=points1]','60');
+      assert.match(await page.textContent('#rrTotal'),/79\.50/);
+      await page.fill('#rrForm [name=source]','DEMO-'+role);
+      await fit('trial');
+      await click('#rrSave');
+      await page.waitForSelector('#rrRole');
+      assert.match(await person.textContent(),/79\.50/);
+      await click('#close');await click('#toOverview');
+      await click('#reviews');
+      await page.fill('#flowSearch',number);
+      await page.waitForSelector('#rrTrial');
+      assert.match(await page.textContent('#archive'),/79\.50/);
+      await click('#rrTrial');
+      assert.equal(await page.inputValue('[name=points0]'),'90.00');
+      await page.fill('#rrForm [name=points0]','100');
+      await page.fill('#rrForm [name=source]','DEMO-2');
+      await click('#rrSave');
+      await page.waitForSelector('#rrForm',{state:'hidden'});
+      assert.match(await page.textContent('#archive'),/86\.00/);
+      await click('#criteriaForm');
+      assert.equal(await page.inputValue('#body [name=rule]'),'');
+      await click('#close');
+      await page.reload();await page.waitForSelector('#rrTrial');
+      assert.match(await page.textContent('#archive'),/86\.00/);
+      await page.selectOption('#viewRole','boss');
+      await page.waitForSelector('[data-module=performance]');
+      await click('[data-module=performance]');
+      await page.waitForSelector('#moduleDetail');
+      assert.equal(await page.locator('#manageRules').count(),0);
+      assert.ok(await page.evaluate(()=>!flowState.roleRules));
+      assert.deepEqual(errors,[]);
+      console.log(layout,w,'PASS add plan, weights, apply to original result, correct, history, reload, privileges');
+      await page.close();
+    }
+  }finally{await browser.close()}
+})();

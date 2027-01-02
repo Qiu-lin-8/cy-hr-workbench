@@ -1,15 +1,38 @@
-# HR工作台 · v1.5.1
+# HR工作台 · v1.6.0
 
-同一套工作台承接人力资源规划、招聘与配置、培训与开发、绩效管理、薪酬福利和员工关系。管理层从缺编、待回访和考评变化下钻，HR 按同一申请号、工号和月份接着办。Frappe HR 保存招聘、员工和销售考评草稿，岗位、带教、回执、独立评分与激励记录使用同库扩展表。网页的「本机演示」可查看接入范围。
+面向六大人力资源模块的融合工作台，支持 HR、管理层、主管与员工四种视角。统一首页、浅橙色视觉、经营与绩效分析、待办与日程、六个业务模块和本地智能助手。旧经典版链接自动进入融合版。
 
-Logo 保留 `#FF6600`，界面主色为低亮度橙色 `#CB6023`，重点卡片采用深橙底和白字。[主题色](code/style.css) 集中定义导航、操作、图表和状态色。本机预览见 `output/HR工作台_v1.5_橙色主题_电脑端.png` 与 `output/HR工作台_v1.5_橙色主题_手机端.png`。
+## 快速开始
 
-## v1.5.1 · Mac 独立演示
+Windows 安装 Python 3.11 或更高版本，在仓库根目录运行：
 
-- **离线包**　下载并完整解压 [HR-Workbench-macOS-v1.5.1.zip](https://github.com/Qiu-lin-8/cy-hr-workbench/releases/download/v1.5.1/HR-Workbench-macOS-v1.5.1.zip)，双击 `启动 HR工作台.command`，保持终端窗口开启。浏览器自动进入 [人事工作台](http://127.0.0.1:18965/#desk)。按 Control + C 退出。包内包含 Apple 芯片和 Intel 运行环境，无需 Windows 电脑或外部服务。未做 Apple 开发者签名和公证，使用受管设备请遵循管理员策略。详见 [使用说明](code/mac-readme.txt)。
-- **从仓库运行**　GitHub 自动生成的源码 ZIP 不含运行环境。在 Mac 安装 Python 3.11 或更高版本后，于项目根目录运行 `bash code/start-mac.command`。首次启动通过 pip 安装 [表格依赖](code/requirements.txt)，需要联网。后续启动可离线。
-- **数据范围**　页头显示「独立演示」。首次启动在 `~/Library/Application Support/CY-HR-Workbench/workbench.sqlite3` 生成虚构记录。六模块复用原有业务规则，独立保存已提交记录，临时表格重启前请导出。可自由切换四个演示视角，请勿导入真实资料。与 Windows Frappe HR 站点、钉钉、T+ 均不互通。
-- **打包验证**　按 [打包脚本](code/package_mac.py) 中的名称将两份 20260623 版 CPython 3.11.15 macOS 归档放入 `work/mac-build/`，用 `python3 -m pip install -r code/requirements.txt --target code/.deps` 准备纯 Python 依赖。运行 `python3 code/package_mac.py`，再运行 `python3 code/test_standalone.py` 验证全新解压、复核写入和重启恢复。另装 Playwright 及 WebKit 后加 `--webkit` 可回归六模块。打包默认不带本地客户图片。
+```powershell
+py -m pip install -r code/requirements.txt
+py -B code/standalone.py
+```
+
+浏览器打开 [HR工作台](http://127.0.0.1:18974/#desk)。首次启动生成虚构样例，已提交的业务保存在本机 `work/fusion/workbench.sqlite3`。
+
+Mac 可以下载 [HR-Workbench-macOS-v1.6.0.zip](https://github.com/Qiu-lin-8/cy-hr-workbench/releases/download/v1.6.0/HR-Workbench-macOS-v1.6.0.zip)，完整解压后双击「启动 HR工作台.command」。包内包含 Apple 芯片和 Intel 两种 Python 运行环境。源码方式运行 `bash code/start-mac.command`。首次使用需要联网安装依赖。新版本使用 `~/Library/Application Support/CY-HR-Fusion068/` 独立演示数据目录，旧版目录可以继续保留。离线包未经 Apple 签名和公证。详见 [使用说明](code/mac-readme.txt)。
+
+## v1.6.0 功能
+
+- 六个模块串联招聘、入职、档案、培训、考评、激励、工资复核和员工关系，支持历史版本和异常拦截。
+- 经营概览支持销售实绩表导入、管理层交 HR、退回重交、核对后生成待复核考评，依据变更触发激励复核。
+- 绩效、人效和成本分析支持筛选、图表下钻、来源回溯、岗位方案和激励试算。
+- 待办与日程合并入口，业务待办与个人安排各自保存。工作台保留摘要卡及交互。
+- 本地 AI 助手按角色读取可见记录，支持绩效问答、追问、简历证据与面试辅助。Windows 中文语音识别需要另行配置匹配的本机模型和运行时。公开源码及 Mac 包可导入转写文本。
+- 独立演示使用 SQLite，支持本机账号模式、操作记录、月报存档与跨页刷新。Frappe HR 适配层在专用隔离站点通过联测。
+
+## 开发与验证
+
+运行 `py -B code/test_core.py`、`py -B code/test_period_import.py` 检查基础规则。浏览器测试需安装 Node.js、playwright-core 和 Chrome，执行 `py -B code/test_preview.py`。另有 AI 助手、日程、交表和账号测试。参见 [开发与联测](docs/development.md)。
+
+公开仓库使用虚构业务数据，系统尚未获得客户钉钉、OA、T+、知识库及外部生成式模型授权。此版本用于本地验证，客户正式环境需要独立权限、真实业务映射与验算。
+
+---
+
+以下为历史版本说明。
 
 ## v1.5 跨年办理与绩效看板
 

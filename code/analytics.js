@@ -208,7 +208,8 @@ function paintBoard(){
   const caption=[month,boardFilter.department,ownerText,range,schemes.get(boardFilter.basis),active?.[1]].filter(Boolean).map(esc).join(' · ');
   const withDept=all.filter(x=>x.department).length;
   live.innerHTML='<div class="board analyticsBoard"><div class="page-head"><div><div class="eyebrow">'+range+' · 已保存的月度考评</div><h1>绩效看板</h1></div>'+
-    '<div class="actions"><label><span>考核月</span><select id="boardMonth">'+options(analyticsMonths.map(m=>[m,m.replace('-',' 年 ')+' 月']),month)+'</select></label>'+
+    '<div class="actions">'+(roleView.role==='boss'&&window.salesInsights?btn('salesOpen',flowState.ledger?.month===month?'销售经营分析 · 已保存':'销售经营分析 · 模拟','primary'):'')+
+    '<label><span>考核月</span><select id="boardMonth">'+options(analyticsMonths.map(m=>[m,m.replace('-',' 年 ')+' 月']),month)+'</select></label>'+
     '<label><span>部门</span><select id="boardDepartment" '+(departments.length?'':'disabled')+'>'+filterOptions(departments.length?'全部部门':'部门待核实',departments,boardFilter.department)+'</select></label>'+
     '<label><span>考核人</span><select id="boardOwner">'+filterOptions('全部考核人',owners,boardFilter.owner)+
     (unassigned?'<option data-unassigned '+(boardFilter.owner===null?'selected':'')+'>考核人待核实</option>':'')+'</select></label>'+btn('boardReload','刷新')+'</div></div>'+
@@ -223,6 +224,7 @@ function paintBoard(){
     '<div class="boardTools"><small>'+(!loaded&&all.length?'未导入应考名单，按在职样本统计。':'')+'未出分不计入排名或均值。</small>'+(roleView.role==='hr'?btn('boardPeriod','导入半年与年度考评','link'):'')+btn('efficiencyOpen','对比处理用时','link')+'</div>'+
     '<p class="boardNote">分段仅筛选名单，均值沿用所选月份、部门和考核人的样本。'+(withDept<all.length?'有 '+(all.length-withDept)+' 人部门待核实，仅列入全部部门。':'')+'</p></div>';
   bind('boardPeriod',()=>periodImport());
+  bind('salesOpen',()=>window.salesInsights(month));
   bind('efficiencyOpen',()=>efficiencyDialog());
   if($('boardBasis'))$('boardBasis').onchange=e=>{boardFilter.basis=e.target.value;boardFilter.band='';paintBoard()};
   $('boardMonth').onchange=e=>{boardFilter.basis='';boardFilter.band='';boardFilter.roster='auto';changeMonth(e.target.value)};

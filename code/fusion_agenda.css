@@ -1,0 +1,139 @@
+.faScope{--faText:#232934;--faSub:#6d7786;--faOrange:#b04f21;--faGreen:#217865;--faPale:#fff0e5;--faLine:#e8ebef;min-width:0;color:var(--faText);line-height:1.55}
+.faScope.faCard,.faScope .faCard{min-width:0;background:white;border:1px solid var(--faLine);border-radius:17px;padding:21px 24px;box-shadow:0 2px 6px #202c4103}
+.faScope button{font:inherit;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;gap:7px;cursor:pointer;text-align:left;color:inherit;padding:0;transition:background .16s,color .16s}
+.faScope button:hover{color:var(--faOrange)}
+.faScope button:disabled{cursor:default;color:#b7c0c9}
+.faScope :is(button,input,textarea,select):focus-visible{outline:2px solid var(--faOrange);outline-offset:-2px}
+.faScope h2{display:flex;align-items:center;flex-wrap:wrap;line-height:1.4;gap:5px 10px;margin:0;font-size:18px;font-weight:650}
+.faScope small{font-size:12px;color:var(--faSub);font-weight:400}
+.faScope .faBetween,.faScope .faFlex,.faScope .faFoot{display:flex;align-items:center;gap:8px}
+.faScope .faBetween{justify-content:space-between}
+.faScope .faIcon{padding:7px;color:#687584;border-radius:9px;flex:none}
+.faScope .faIcon:hover{background:#f3f4f7}
+.faScope .faSoft,.faScope .faPrimary,.faScope .faPlain{padding:9px 16px;font-weight:600;border-radius:9px;white-space:nowrap}
+.faScope .faSoft{font-size:13px;padding:7px 11px;gap:5px;background:var(--faPale);color:var(--faOrange)}
+.faScope .faSoft:hover{background:#fae1cf}
+.faScope .faPrimary{background:var(--faOrange);color:white}
+.faScope .faPrimary:hover{background:#953e17;color:white}
+.faScope .faPlain{border:1px solid #d9dde5}
+.faScope .faDelete{margin-right:auto;color:#ad3d29;padding:6px}
+.faScope .faEmpty{color:var(--faSub);text-align:center;padding:40px 0}
+.faScope.faAgenda{display:flex;flex-direction:column}
+.faScope .faEvents{display:flex;flex-direction:column;gap:11px;margin-top:17px}
+.faScope.faShort .faEvents{max-height:290px;overflow:auto;scrollbar-width:thin;scroll-padding:2px;margin-bottom:15px;overscroll-behavior:contain}
+.faScope .faAll{margin-top:auto;color:#657180;font-size:13px;gap:5px;padding:5px 0}
+.faScope .faEvent{--hue:#55738a;display:flex;align-items:center;gap:0;border:1px solid var(--faLine);border-radius:13px;position:relative;flex-shrink:0;min-width:0;background:linear-gradient(103deg,color-mix(in srgb,var(--hue) 5%,white),white 80%);transition:border-color .25s}
+.faScope .faTone1{--hue:#466899}.faScope .faTone2{--hue:#bd5a26}.faScope .faTone3{--hue:#247764}.faScope .faTone4{--hue:#7253b1}.faScope .faTone5{--hue:#936b1b}.faScope .faTone6{--hue:#237698}
+.faScope.faShort .faEvent{min-height:82px}
+.faScope .faEvent:hover{border-color:#d4d8de}
+.faScope .faOpen{flex:1;justify-content:flex-start;padding:15px 14px 15px 0;gap:16px;min-width:0;align-self:stretch}
+.faScope .faOpen>svg{color:#929ba8;flex:none}
+.faScope .faOpen time{font-family:"Segoe UI",sans-serif;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--hue)}
+.faScope .faCopy{border-left:3px solid color-mix(in srgb,var(--hue),white 30%);padding-left:14px;min-width:0;flex:1}
+.faScope .faCopy b,.faScope .faCopy small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.faScope .faCopy b{font-size:15px;font-weight:650}
+.faScope .faCopy small{margin-top:3px}
+.faScope .faTick{padding:0 15px 0 16px;align-self:stretch}
+.faScope .faTick span{display:grid;place-items:center;background:#fff;border:1.7px solid #adb5c0;box-shadow:0 1px 2px #22354a08;border-radius:50%;width:22px;height:22px;position:relative;color:white}
+.faScope .faTick svg{stroke-width:3}
+.faScope .faTick:hover span{border-color:var(--faGreen);color:#438f7b}
+.faScope .faEvent>.faIcon{margin-right:8px}
+.faScope .faChecked .faTick span{background:var(--faGreen);border-color:var(--faGreen);color:#fff}
+.faScope .faChecked .faCopy b{text-decoration:line-through;color:#6d7e80}
+.faScope .faChecked .faCopy{border-color:#9ec3b7}
+.faScope .faChecked .faOpen time{color:#598177}
+.faScope .faChecked{background:#f6faf8;border-color:#dfebe6}
+.faScope .faWeek{margin-bottom:17px}
+.faScope .faDate{border:none;background:white;font-weight:650;font-size:17px}
+.faScope .faDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:19px}
+.faScope .faDays button{display:grid;text-align:center;place-items:center;gap:3px;background:#f8f9fb;border-radius:12px;padding:11px 0 19px;position:relative}
+.faScope .faDays b{font-size:20px}
+.faScope .faDays [aria-pressed=true]{background:var(--faPale);color:var(--faOrange)}
+.faScope .faDays [aria-pressed=true] small{color:inherit}
+.faScope .faDays i{height:5px;width:5px;border-radius:50%;background:var(--faOrange);position:absolute;bottom:9px}
+.faScope .faLayout{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:17px;align-items:start}
+.faScope .faUpcomingRow{padding:15px 0;width:100%;gap:10px;border-bottom:1px solid var(--faLine);border-radius:0}
+.faScope .faUpcomingRow:last-child{border:0}
+.faScope .faUpcomingRow span{font-size:13px;color:var(--faSub)}
+.faScope .faUpcomingRow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.faScope .faNote{color:var(--faSub);text-align:center;font-size:12px;margin-top:16px}
+.faScope.faDialog{width:min(455px,94vw);max-height:90dvh;overflow:auto;padding:22px 24px;overflow-wrap:anywhere;font-size:14px}
+.faScope .faBody{display:grid;gap:16px;margin-top:18px}
+.faScope .faBody label{font-weight:600;min-width:0}
+.faScope .faBody :is(input,select,textarea){font:inherit;font-weight:400;display:block;min-width:0;width:100%;border-radius:9px;padding:11px 12px;margin-top:6px;border:1px solid #dce2e8;background:white;color:var(--faText);resize:vertical}
+.faScope .faFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.faScope .faFoot{justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.faScope .faMemo{margin:0;overflow-wrap:anywhere;white-space:pre-line;line-height:1.8;color:#536174;background:#f7f8f9;padding:14px;border-radius:9px}
+.faScope.faNotice:not([hidden]){display:flex;align-items:center;gap:10px;position:fixed;bottom:32px;left:50%;transform:translateX(-50%);max-width:90%;width:max-content;background:#233738;color:white;padding:14px 20px;border-radius:12px;box-shadow:0 8px 40px #24324b20;z-index:120}
+.faScope.faNotice button{border-left:1px solid #ffffff55;padding-left:12px;color:#fbd0a7;white-space:nowrap;border-radius:0}
+@media(prefers-reduced-motion:no-preference){
+.faScope .faCelebrate .faTick span{animation:faPop .55s cubic-bezier(.34,1.56,.64,1)}
+.faScope .faCelebrate .faTick path{stroke-dasharray:32;animation:faDraw .5s ease-out both}
+.faScope .faCelebrate .faTick span:after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid #2f957b;animation:faPulse .78s ease-out both}
+.faScope .faArrival{animation:faShine 1.6s ease-in-out}
+}
+@keyframes faDraw{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
+@keyframes faPop{0%{transform:scale(.68)}48%{transform:scale(1.27)}100%{transform:scale(1)}}
+@keyframes faPulse{0%{opacity:.75;transform:scale(.8)}100%{opacity:0;transform:scale(2)}}
+@keyframes faShine{0%,40%{border-color:#cb845a}100%{border-color:#e8ebef}}
+@media(max-width:1230px){
+.faScope.faCard,.faScope .faCard{padding:19px}
+.faScope.faShort .faEvents{gap:10px;max-height:262px}
+.faScope.faShort .faEvent{min-height:77px}
+.faScope .faCopy b{font-size:14px}
+.faScope .faOpen{gap:11px;padding-right:10px}
+.faScope .faTick{padding-inline:12px}
+}
+@media(max-width:1040px){
+.faScope.faCard,.faScope .faCard{padding:17px}
+.faScope.faShort .faEvents{gap:8px;max-height:230px}
+.faScope.faShort .faEvent{min-height:67px}
+.faScope .faOpen{padding-block:11px;gap:10px}
+.faScope .faOpen time{font-size:15px}
+.faScope .faCopy{padding-left:10px}
+.faScope.faShort .faOpen>svg{display:none}
+.faScope .faTick{padding-inline:10px}
+.faScope h2{gap:6px;font-size:16px}
+.faScope .faSoft{font-size:12px;padding:7px 8px}
+}
+@media(max-width:820px){
+.faScope .faLayout{grid-template-columns:1fr;gap:12px}
+.faScope .faDate{font-size:15px}
+.faScope .faWeek{margin-bottom:11px}
+}
+@media(max-width:720px){
+.faScope.faCard,.faScope .faCard{padding:15px}
+.faScope.faShort .faEvent{min-height:64px}
+.faScope.faShort .faEvents{gap:8px;max-height:260px;margin:11px 0}
+.faScope .faCopy small{font-size:11px;margin-top:0}
+.faScope.faShort .faOpen>svg{display:block}
+.faScope .faOpen{gap:11px;padding:10px 11px 10px 0}
+.faScope .faTick{min-width:42px;justify-content:center}
+.faScope .faWeek{padding:13px}
+.faScope .faDays{gap:4px}
+.faScope .faDays b{font-size:17px}
+.faScope .faDays button{border-radius:9px;padding:8px 0 15px}
+.faScope .faDays i{bottom:6px}
+.faScope.faDialog{padding:18px}
+.faScope .faFields{gap:9px}
+.faScope .faBody :is(input,select,textarea){padding:10px 7px;font-size:16px}
+.faScope .faFoot{gap:7px}
+}
+@media(max-width:540px){
+.faScope.faAgenda:not(.faShort) .faOpen>svg{display:none}
+.faScope .faTick{padding-inline:8px}
+.faScope .faCopy{padding-left:8px}
+}
+@media(max-width:380px){
+.faScope.faCard,.faScope .faCard{padding:13px 11px}
+.faScope .faCopy b{font-size:13px}
+.faScope .faOpen{gap:7px}
+.faScope .faFields{grid-template-columns:1fr}
+.faScope .faWeek .faIcon{padding:3px}
+.faScope .faWeek .faSoft{padding-inline:5px}
+.faScope .faWeek .faFlex{gap:3px}
+.faScope .faUpcomingRow{flex-wrap:wrap;justify-content:flex-start}
+.faScope .faUpcomingRow b{min-width:60px}
+}
+.faScope .faProblem{margin:8px 0;padding:10px 12px;border-radius:9px;background:#fff2df;color:#884415;font-size:13px;line-height:1.6}
+.faScope [data-fa=merge]{margin-top:10px;white-space:normal}

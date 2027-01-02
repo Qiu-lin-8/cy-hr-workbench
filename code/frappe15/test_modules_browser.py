@@ -63,7 +63,7 @@ def rollback():
         frappe.destroy()
 
 
-def verify(url, webkit=False):
+def verify(url, webkit=False, layout='fusion'):
     with sync_playwright() as pw:
         browser = pw.webkit.launch(headless=True) if webkit else pw.chromium.launch(channel='chrome', headless=True, args=['--disable-background-networking'])
         page = browser.new_page(viewport={'width':1440,'height':980}, locale='zh-CN', service_workers='block')
@@ -75,7 +75,7 @@ def verify(url, webkit=False):
             req = route.request
             if req.method == 'GET' and req.url.startswith(url+'/'):
                 return route.continue_()
-            if req.method == 'POST' and req.url in [url+p for p in ('/view','/demo','/resume','/flow')]:
+            if req.method == 'POST' and req.url in [url+p for p in ('/view','/demo','/resume','/flow','/planner')]:
                 return route.continue_()
             errors.append('Blocked a request outside the test routes')
             route.abort()
@@ -90,12 +90,16 @@ def verify(url, webkit=False):
             return response.json()
 
         def switch(role):
+            if page.locator('#businessCard[open]').count():
+                page.click('#toOverview')
             page.select_option('#viewRole', role)
             expect(page.locator('#viewRole')).to_be_enabled(timeout=25000)
             expect(page.locator('#viewRole')).to_have_value(role)
             expect(page.locator('#deskMonth')).to_have_value(MONTH)
 
         def module(name):
+            if page.locator('#businessCard[open]').count():
+                page.click('#toOverview')
             page.locator(f'[data-module="{name}"]').click()
 
         def plan(snapshot):
@@ -111,7 +115,7 @@ def verify(url, webkit=False):
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), '页面出现横向溢出'
 
         page.route('**/*', guard)
-        page.goto(url+'/#desk')
+        page.goto(url+'/?layout='+layout+'#desk')
         expect(page.locator('#deskMonth')).to_have_value(MONTH, timeout=25000)
         expect(page.locator('#viewRole')).to_have_value('hr')
         module('staffing')

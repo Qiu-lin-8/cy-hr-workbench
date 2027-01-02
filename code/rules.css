@@ -1,0 +1,31 @@
+#dialog:has(.rrPane){width:min(570px,95vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.rrPane{overflow-wrap:anywhere}
+.rrBanner{display:block;padding:14px;border-radius:12px;background:var(--brand-soft);color:var(--brand-text);margin:10px 0}
+output.rrBanner{font-weight:650;text-align:center}
+.rrWeights{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.rrWeights span{font-size:13px;display:inline-block;padding:5px 9px;border-radius:7px;background:#fff;color:var(--ink);border:1px solid #f1dfd2}
+.rrPair,.rrScore,.rrPerson,.rrRow{display:grid;align-items:center;gap:12px}
+.rrPair{grid-template-columns:minmax(0,1fr) minmax(120px,36%)}
+.rrRow{grid-template-columns:minmax(0,1fr) minmax(88px,26%) 35px;align-items:end}
+.rrRow button{margin-bottom:13px;height:42px;padding:0}
+.rrScore{grid-template-columns:minmax(0,1fr) minmax(110px,30%);border-bottom:1px solid var(--line);padding:8px 0}
+.rrScore label{margin:0;font-size:13px}
+.rrPerson{grid-template-columns:1fr auto;padding:11px 0;border-bottom:1px solid var(--line)}
+.rrTools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;flex-wrap:wrap}
+.rrTools button,.rrPerson button{font-size:13px}
+.rrPane small{margin:5px 0;line-height:1.6}
+.rrHistory{margin:16px 0;border-radius:12px;background:#f7f8fa;padding:10px 14px}
+.rrHistory summary{cursor:pointer;color:var(--brand-text)}
+.rrHistory section{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.rrCaution{font-size:13px;line-height:1.65;color:#94511d}
+#rrError{color:#ab321f;font-size:14px}
+#rrError:empty{display:none}
+#rrSave{margin-top:14px}
+@media(max-width:520px){
+ #dialog:has(.rrPane){padding:16px}
+ .rrPane{font-size:14px}
+ .rrPair,.rrScore,.rrPerson,.rrRow{gap:7px}
+ .rrPerson button,.rrTools button{padding:8px 9px}
+ .rrPane input,.rrPane select{padding:8px 5px}
+ .rrRow button{height:37px}
+}

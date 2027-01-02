@@ -1,6 +1,12 @@
 # HR工作台开发与联测
 
-## 首次拉取
+## v1.6.0 独立演示
+
+在项目根目录运行 `py -m pip install -r code/requirements.txt` 以及 `py -B code/standalone.py`，默认端口 18974。旧 layout=classic 链接自动进入融合版。浏览器测试使用独立临时数据库，需 Chrome、Node.js 和 playwright-core。
+
+Frappe 隔离联测需要已经安装的专用本机演示站点。在 Windows 上可设置 HR_FRAPPE_BASE 指向该站点的 work/frappe15 目录，然后用其 Python 虚拟环境执行 `code/frappe15/fusion_site.py --check`。原站点须关闭以便复制数据，隔离副本使用不同目录及端口，测试后回滚。
+
+## 原版 Frappe HR 复核入口
 
 仓库包括网页服务、表格复核、Frappe HR 适配层与测试。数据库、站点配置、客户资料、凭据、品牌图片及本机交付文件保留在原电脑。缺图时显示文字标识。开发者使用隔离数据，不要复制客户的账号或站点。
 

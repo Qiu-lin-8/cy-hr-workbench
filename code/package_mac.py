@@ -7,10 +7,10 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 CODE = Path(__file__).resolve().parent
 PROJECT = CODE.parent
 RUNTIMES = PROJECT / 'work' / 'mac-build'
-OUTPUT = PROJECT / 'output' / 'HR-Workbench-macOS-v1.5.1.zip'
+OUTPUT = PROJECT / 'output' / 'HR-Workbench-macOS-fusion068.zip'
 LAUNCHER = CODE / 'start-mac.command'
 SERVER = ('index.html', 'core.py', 'period_import.py', 'roster.py', 'server.py',
-          'frappe_client.py', 'bonus_sheet.py', 'local_store.py', 'local_examples.py',
+          'frappe_client.py', 'resume_batch.py', 'sales_sheet.py', 'local_asr.py', 'planner.py', 'accounts.py', 'bonus_sheet.py', 'local_store.py', 'local_examples.py',
           'standalone.py', 'frappe15/seed_modules.py', 'frappe15/workbench_actions.py')
 
 
@@ -19,7 +19,7 @@ def files():
         yield CODE / item
     for pattern in ('*.js', '*.css', 'frappe15/cy_hr/*.py'):
         yield from sorted(CODE.glob(pattern))
-    for name, version in (('defusedxml', '0.7.1'), ('et_xmlfile', '2.0.0'), ('openpyxl', '3.1.5')):
+    for name, version in (('defusedxml', '0.7.1'), ('et_xmlfile', '2.0.0'), ('openpyxl', '3.1.5'), ('pypdf', '7.4.2')):
         dep = CODE / '.deps' / name
         metadata = dep.with_name(name+'-'+version+'.dist-info')
         if not (dep / '__init__.py').is_file() or not (metadata / 'METADATA').is_file():
@@ -47,6 +47,7 @@ def build(brand=False):
         add('使用说明.txt', (CODE/'mac-readme.txt').read_bytes())
         for path in files():
             add('app/code/'+path.relative_to(CODE).as_posix(), path.read_bytes())
+        add('app/assets/sky.svg',(PROJECT/'assets'/'sky.svg').read_bytes())
         if brand:
             add('app/assets/SUPOR-logo-orange.png', (PROJECT/'assets/SUPOR-logo-orange.png').read_bytes())
         for arch in ('aarch64', 'x86_64'):

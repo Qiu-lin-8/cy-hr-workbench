@@ -35,18 +35,37 @@ function drawModuleDetail(){
   const m=deskModule;
   const body=m==='staffing'?staffingPanel():m==='incentives'?(window.auditPanel?.()||'')+incentivePanel():
     m==='hiring'?recruitSummary():m==='performance'?'':developmentPanel(m);
-  return '<section id="moduleDetail" tabindex="-1"><div class="modHeading"><h2>'+moduleNames[m]+'</h2>'+
-    '<div>'+(m==='incentives'&&roleView.role==='hr'&&window.bonusImportButton?bonusImportButton():'')+btn('toOverview','返回总览','link')+'</div>'+'</div>'+(m==='relations'?window.movePanel?.()||'':m==='performance'?window.questionsPanel?.()||'':'')+body+'</section>';
+  return '<section id="moduleDetail" tabindex="-1"><div class="modHeading"><h2 id="moduleTitle">'+moduleNames[m]+'</h2>'+
+    '<div>'+(m==='incentives'&&roleView.role==='hr'&&window.bonusImportButton?bonusImportButton():'')+(m==='performance'?btn('seeBoard','绩效看板')+(roleView.role==='hr'?btn('manageRules','岗位方案')+btn('ledgerImport','销售实绩联动'):''):'')+(window.scheduleModule?btn('addModuleEvent','＋ 添加日程','link'):'')+btn('toOverview','返回总览　×','link')+'</div>'+'</div>'+(m==='relations'?window.movePanel?.()||'':m==='performance'?window.questionsPanel?.()||'':'')+body+'</section>';
 }
 function recruitSummary(){
   const h=flowState.recruitment;
+  const hr=roleView.role==='hr';
+  const byId=new Map(flowState.candidates.map(c=>[c.id,c]));
+  const rows=(flowState.recruitmentCases||[]).map(({id,stage})=>{
+    const c=byId.get(id);
+    if(!c)return '';
+    const next=c.stage!==stage?'当前'+phases[c.stage]:({applied:'初筛简历',screened:'面试与评分',interviewed:'确认录用',offered:'办理入职'})[stage];
+    return '<button data-hire-case="'+esc(id)+'" data-snapshot="'+stage+'"><span><b>'+esc(c.name)+'</b><small>'+esc(c.requestRef||c.source)+'</small></span><span>'+esc(c.role)+'<small>'+esc(c.department||'部门待核实')+'</small></span>'+tag(stage)+'<strong>'+esc(next)+svg('next',15)+'</strong></button>';
+  }).join('');
+  const details=hr?'<section class="panel hireCases"><div class="row"><h3 id="hireListTitle">在办名单</h3><small>'+esc(roleView.month)+' 月末状态 · 点开查看最新进度</small></div>'+
+    (rows||'<p class="dim">该月没有在办候选人。</p>')+'</section>':recruitPlans();
+  const stages=Object.entries(h).map(([k,n])=>{
+    const label='<span>'+esc(phases[k])+'</span><b>'+n+' 人</b>';
+    return hr&&n&&rows?'<button data-hire-phase="'+k+'" aria-pressed="false">'+label+'</button>':'<div>'+label+'</div>';
+  }).join('');
   return '<article class="panel hubRecruit"><div class="row"><h3>月末在办候选人 · 全部申请</h3>'+
-    (roleView.role==='hr'?btn('hubHiring','办理招聘入职','primary'):btn('hubPlans','查看补员进度','link'))+
-    '</div><div class="hubStages">'+Object.entries(h).map(([k,n])=>'<div><span>'+esc(phases[k])+'</span><b>'+n+' 人</b></div>').join('')+
-    '</div><small>同一申请可有多名候选人，实际入职后才计入在岗。'+(roleView.role==='boss'?'候选人资料仅供 HR 查阅。':'早期未标月份的记录沿用可确认的阶段。')+'</small></article>';
+    (roleView.role==='hr'?'<div class="hireOptions">'+btn('fromHiring','批量导入简历')+btn('seeApplicants','筛选与面试')+btn('hubHiring','办理招聘入职','primary')+'</div>':btn('hubPlans','查看补员进度','link'))+
+    '</div><div class="hubStages">'+stages+
+    '</div><small>同一申请可有多名候选人，实际入职后才计入在岗。'+(hr?'早期未标月份的记录沿用可确认的阶段。':'候选人资料仅供 HR 查阅。')+'</small></article>'+details;
+}
+function recruitPlans(){
+  const plans=(flowState.staffing.requests||flowState.staffing.plans).filter(p=>p.requestRef);
+  return '<section class="panel hireCases"><div class="row"><h3>补员申请进度</h3><small>按申请单统计</small></div>'+
+    (plans.map(p=>'<div class="recruitPlan"><span><b>'+esc(p.role)+'</b><small>'+esc(p.department)+' · '+esc(p.requestRef)+'</small></span><span>计划 '+p.requested+' 人</span><span>待到岗 '+p.waiting+' 人</span><strong>已到岗 '+p.arrived+' 人</strong></div>').join('')||'<p class="dim">本月暂无补员申请。</p>')+'</section>';
 }
 function hubOverview(rows){
-  if(!hasModules())return '';
+  if(!hasModules())return viewId==='desk'?fusionHighlights():'';
   const {staffing:s,development:d,incentives:i,recruitment:h}=flowState;
   const hr=roleView.role==='hr';
   const done=rows.filter(x=>['reviewed','published'].includes(x.stage)).length;
@@ -61,12 +80,15 @@ function hubOverview(rows){
   ];
   const rail='<div class="hubRail" role="group" aria-label="六大人力模块">'+Object.entries(moduleNames).map(([key,name],j)=>
     '<button class="hubTile" data-module="'+key+'" aria-pressed="'+(key===deskModule)+'"><span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+moduleIcons[j]+'"/></svg>'+name+'</span><strong>'+stats[j][0]+'</strong><small>'+stats[j][1]+'</small></button>').join('')+'</div>';
-  if(deskModule)return rail+drawModuleDetail();
+
   const list=boardRows(roleView.month,'all');
   const newCount=list.filter(x=>x.p.joined.slice(0,7)===roleView.month).length;
   const known=list.filter(x=>x.department).length;
   const follow=[];
   function add(module,label,n,tail){if(n)follow.push('<button data-follow="'+module+'"><span>'+label+'</span><small>'+tail+'</small><b>'+n+'</b>'+svg('next',16)+'</button>')}
+  const handoff=flowState.handoff;
+  if(handoff?.stage==='pending'&&hr)follow.push('<button data-ledger-source="'+roleView.month+'"><span>管理层已交销售表，待核对</span><small>原表行数</small><b>'+handoff.count+'</b>'+svg('next',16)+'</button>');
+  if(handoff?.stage==='returned'&&!hr)follow.push('<button data-sales-returned><span>销售表已退回，查看原因</span><small>经营概览</small><b>1</b>'+svg('next',16)+'</button>');
   add('staffing',hr?'待接收的补员交办':'已交办，尚未到齐',hr?s.accepting:s.tracking,'申请');
   add('performance','考评疑问待答复',flowState.work?.options.find(t=>t.topic==='feedback')?.count||flowState.work?.items.find(t=>t.topic==='feedback')?.count,'HR');
   add('relations','异动待交接',flowState.moves?.pending,'HR');
@@ -92,7 +114,11 @@ function hubOverview(rows){
   const right='<section class="panel hubFollow"><div class="row"><h3>'+(hr?'优先跟进':'需要关注')+'</h3><small>按事项分类 · 不合并计人</small></div>'+
     (follow.slice(0,3).join('')||'<p class="dim">当前范围内没有待跟进事项。</p>')+
     (follow.length>3?'<details><summary>另有 '+(follow.length-3)+' 类待跟进</summary>'+follow.slice(3).join('')+'</details>':'')+'</section>';
-  return '<div class="hubOverview">'+head+right+'</div>'+rail+(window.workPanel?.()||'')+(hr?'':departmentPanel(list)+trendPanel(rows));
+  const overview='<div class="hubOverview">'+head+right+'</div>';
+  if(viewId==='inbox')return overview+(window.workPanel?.()||'');
+  const extra=(window.workPanel?.()||'')+(hr?'':departmentPanel(list)+trendPanel(rows));
+  if(classicLayout)return deskModule?rail:overview+rail+extra;
+  return rail+fusionHighlights()+overview+extra;
 }
 
 function compareScores(rows){
@@ -134,12 +160,14 @@ function changeModule(key){
   deskModule=key;paintDesk();
   if(key){
     $('moduleDetail').focus({preventScroll:true});
-    $('moduleDetail').scrollIntoView({block:'start'});
-  }else window.scrollTo(0,0);
+    if(classicLayout)$('moduleDetail').scrollIntoView({block:'start'});
+    else $('businessCard').scrollTop=0;
+  }
 }
 function bindHub(){
   if(!hasModules())return;
   for(const b of live.querySelectorAll('[data-module],[data-follow]'))b.onclick=()=>changeModule(b.dataset.module||b.dataset.follow);
+  for(const b of live.querySelectorAll('[data-sales-returned]'))b.onclick=()=>window.openSalesView();
   for(const b of live.querySelectorAll('[data-hub-list]'))b.onclick=()=>showHubList(b.dataset.hubList);
   for(const b of live.querySelectorAll('.unitCard'))b.onclick=()=>showUnit(b.dataset.department);
   window.bindOperations?.();

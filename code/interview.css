@@ -1,0 +1,43 @@
+.ivIntro,.ivPrompt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ivIntro{margin:12px 0;padding:12px;border-radius:10px;background:white;border:1px solid var(--brand-line);flex-wrap:wrap}
+.ivIntro small,.ivPrompt small,.ivResult small{display:block;margin-top:3px}
+.ivIntro button,.ivPrompt button{flex-shrink:0}
+.ivPrompt{padding:13px 0;border-top:1px solid var(--brand-line)}
+.ivPrompt p,.ivResult p{font-size:13px;line-height:1.6;color:var(--ink)}
+.ivGuide>p{margin-bottom:12px}
+.ivPanel summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--brand-deep)}
+.ivPanel[open]{padding-bottom:12px}
+.ivPanel .asHeading{margin:18px 0 9px}
+.ivPanel .ivPrompt{margin-top:7px;background:white;border:1px solid var(--brand-line);border-radius:9px;padding:12px}
+.ivPanel .ivPrompt .ivRating{width:83px;flex-shrink:0;padding:8px;font-size:14px}
+.ivPanel .ivResult{border-bottom:1px solid var(--brand-line);padding:11px 0}
+.ivPanel .ivResult p:not(.asWarn){border-left:3px solid var(--brand-line);padding-left:10px}
+.ivOutput details{margin:13px 0}
+.ivOutput .ivNote{white-space:pre-wrap;line-height:1.8}
+#flowForm .ivPanel .ivConfirm{display:flex;align-items:center;gap:9px;cursor:pointer}
+#flowForm .ivPanel .ivInclude{appearance:auto;width:17px;height:17px;padding:0;accent-color:var(--brand-action)}
+#flowForm .ivPanel .ivConsent{appearance:auto;width:17px;height:17px;padding:0;flex-shrink:0;accent-color:var(--brand-action)}
+#flowForm .ivMedia input[hidden]{display:none}
+.ivMedia{background:white;border:1px solid var(--brand-line);padding:13px;margin:12px 0;border-radius:9px}
+.ivActions,.ivPlayer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.ivPlayer audio{width:100%;min-width:0}
+.ivAsr{flex-basis:100%;min-width:0;margin-top:5px;border-top:1px solid var(--brand-line);padding:12px 0 0}
+.ivAsr>div:first-child,.ivSnippet>div{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.ivAsr small{display:block;margin:6px 0;line-height:1.65}
+.ivAsr .ivProgress{height:6px;width:100%;accent-color:var(--brand-action)}
+.ivAsr .ivState{color:var(--brand-text)}
+.ivSegments{max-height:355px;overflow:auto;overscroll-behavior:contain}
+.ivSnippet{padding:12px;background:var(--brand-soft);border-radius:12px;margin-top:8px}
+.ivSnippet button{font-size:13px;padding:7px 10px}
+.ivSnippet textarea{margin:8px 0 0;line-height:1.6;resize:vertical}
+.ivSnippet .ivUse{color:var(--brand-text);border-color:var(--brand-line)}
+.ivAsr [hidden]{display:none!important}
+.ivPlayer a,.ivMediaStatus{color:var(--brand-text);font-weight:600}
+.ivPlayer:empty,.ivMediaStatus:empty,.ivMessage:empty{display:none}
+#dialog:has(#flowForm .ivPanel[open]),#dialog:has(#flowForm .ivGuide){width:min(680px,94vw)}
+@media(max-width:510px){
+  .ivPrompt{flex-wrap:wrap}
+  .ivPanel .ivPrompt .ivRating{width:100%;font-size:16px}
+  .ivGuide .ivPrompt button{width:100%}
+  .ivPanel summary{font-size:13px}
+}

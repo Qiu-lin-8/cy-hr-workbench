@@ -85,7 +85,9 @@ class Document(Row):
 
 
 class LocalStore:
-    session=SimpleNamespace(user='本机演示')
+    @property
+    def session(self):
+        return SimpleNamespace(user=getattr(self.context,'principal','本机演示'))
     utils=SimpleNamespace(now_datetime=datetime.now,today=lambda:date.today().isoformat())
 
     def __init__(self,path):
@@ -200,21 +202,40 @@ class LocalStore:
     def configured(self):
         return True
 
-    def sync(self,data,key):
-        frappe_client.sync(data,key,self.call)
+    def sync(self,data,key,view=None):
+        frappe_client.sync(data,key,lambda action,row:self.call(action,dict(row,_view=view)))
 
     def call(self,action,payload=None):
         from cy_hr import flow
         read=action!='sync' and (action!='flow' or payload.get('action') in ('read','detail'))
         with self.unit(write=not read):
             if action=='flow':
-                return flow.dispatch(payload)
+                view=payload.get('_view') or {}
+                self.context.principal=view.get('_principal','本机演示')
+                try:
+                    result=flow.dispatch(payload)
+                    if view and not read and not payload['action'].endswith('_preview'):
+                        import accounts
+                        target=payload.get('employee') or payload.get('id') or payload.get('requestRef') or ''
+                        accounts.audit(self,view,payload['action'],target)
+                    return result
+                finally:
+                    del self.context.principal
             if action=='snapshot':
                 return self.snapshot()
             if action=='hiring':
                 return dict(candidates=flow.hire.list_candidates())
             if action=='sync':
-                return self.import_row(payload)
+                import accounts
+                view=payload.pop('_view',None)
+                self.context.principal=(view or {}).get('_principal','本机演示')
+                try:
+                    result=self.import_row(payload)
+                    if view and result['changed']:
+                        accounts.audit(self,dict(view,month=payload['month']),'sync',result['employee'])
+                    return result
+                finally:
+                    del self.context.principal
             raise ValueError('未提供该本地操作')
 
     def initialize(self):
@@ -223,6 +244,8 @@ class LocalStore:
             raise RuntimeError('本进程只能打开一个独立演示库')
         engine.local=self
         self.path.parent.mkdir(parents=True,exist_ok=True)
+        import accounts
+        accounts.initialize(self)
         with self.unit():
             self.context.conn.execute('CREATE TABLE IF NOT EXISTS records '
                 '(kind TEXT NOT NULL,ref TEXT NOT NULL,body TEXT NOT NULL,PRIMARY KEY(kind,ref))')

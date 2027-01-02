@@ -1,0 +1,112 @@
+.salesInsight .siNotice{padding:12px 16px;border:1px solid var(--brand-line);border-radius:10px;color:var(--brand-deep);background:var(--brand-soft);font-size:13px}
+.siAlerts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--chart-gap)}
+.siAlerts button{display:grid;grid-template-columns:1fr 14px;gap:4px;text-align:left;border-radius:12px;border-color:var(--line);padding:12px var(--chart-pad);min-width:0}
+.siAlerts button svg{grid-column:2;grid-row:1/3}
+.siAlerts button b{color:var(--brand-text);font-size:17px;padding:0 3px}
+.siAlerts button[aria-pressed=true]{background:var(--brand-pale);border-color:var(--brand-line)}
+.siAlerts button:disabled{opacity:.7;cursor:default}
+.siCriteria{margin:7px 0 var(--chart-gap);color:var(--muted);font-size:12px}
+.siDetails:focus{outline:none}
+.siImport p{margin:12px 0;color:var(--muted)}
+.siImport a{color:var(--brand-text)}
+.siImport input{display:block;max-width:100%;margin:10px 0}
+.siImport button{margin:4px 8px 4px 0}
+#siConfirm,.siReceipt{padding:12px 16px;border:1px solid var(--brand-line);border-radius:12px;overflow-wrap:anywhere;line-height:1.65;font-size:14px}
+#siConfirm{margin-top:12px;background:var(--brand-soft)}
+#siResult{color:#a73426}
+.siReceipt{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#fff}
+.siReceipt small{display:block;color:var(--muted)}
+#siPreview{color:var(--brand-deep);overflow-wrap:anywhere}
+.siSheetValue{display:flex;justify-content:space-between;gap:8px;padding:18px 0;border-bottom:1px solid var(--line)}
+.siName b{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.siName{min-width:0}
+.siFilters button{overflow-wrap:anywhere;max-width:100%}
+.siRank{max-height:630px;overflow-y:auto}
+.siScroll td:last-child{white-space:normal;min-width:90px}
+@media(max-width:720px){
+ .siAlerts{grid-template-columns:1fr;gap:6px}
+ .siAlerts button{grid-template-columns:auto 1fr 14px;padding:9px;gap:7px;font-size:12px}
+ .siAlerts button b{font-size:14px;padding:0}
+ .siAlerts button svg{grid-column:3;grid-row:1}
+ .siAlerts button small{font-size:11px;text-align:right}
+}
+.siControls,.siFilters,.siHead,.siTabs{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.siControls,.siHead{justify-content:space-between}
+.siControls{margin:14px 0;min-height:32px}
+.siFilters button{font-size:13px;color:var(--brand-text);padding:5px 10px;border-color:var(--brand-line)}
+.siGrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--chart-gap)}
+.salesInsight .panel{padding:var(--chart-pad)}
+.siHead{min-height:34px}
+.siHead h3{font-size:17px}
+.siTabs{background:#f1f4f6;border-radius:9px;padding:3px;gap:2px}
+.siTabs button{background:transparent;padding:5px 11px;font-size:13px;color:var(--muted);border:0;border-radius:7px}
+.siTabs [aria-pressed=true]{background:white;color:var(--brand-text);box-shadow:0 2px 6px #20374312;font-weight:650}
+.siGrid p,.siDetails p,.siExplain{margin:7px 0 14px;font-size:13px;color:var(--muted)}
+.siExplain{margin:18px 0 36px;line-height:1.7}
+.siLoss{color:#ac4219}
+.siGain{color:var(--success)}
+.siLabels,.siLine{display:grid;width:100%;grid-template-columns:1.3fr 1.4fr 1fr 1fr 1fr 1fr 14px;align-items:center;gap:9px;font-size:13px;padding:10px 5px;text-align:right;white-space:nowrap}
+.siLabels{color:var(--muted);background:#f5f7f8;font-size:12px;border-radius:6px}
+.siLabels span:first-child,.siName{text-align:left}
+.siLine{border-radius:0;border:0;border-bottom:1px solid #edf0f2}
+.siLine:last-child{border:0}
+.siName small,.siValues svg{display:block;margin-top:3px}
+.siName small{font-size:11px;color:var(--muted)}
+.siValues svg{fill:#edf0f2}
+.siValues rect:last-child{fill:var(--brand)}
+.siHead span{font-size:12px;color:var(--muted)}
+.siHead i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px;background:var(--brand)}
+.siHead i+i{background:#b8c7d0}
+.siTrend{display:flex;flex-direction:column}
+.siBars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));border-bottom:1px solid var(--line);margin:12px 0;flex:1;min-height:188px;max-height:262px;background:repeating-linear-gradient(0deg,transparent,transparent 24%,#f0f3f6 24% 24.4%)}
+.siBars button{min-width:0;flex-direction:column;justify-content:flex-end;padding:7px 0;gap:10px;font-size:11px;white-space:nowrap;border:0;color:var(--muted);background:transparent}
+.siBars button:is(:hover,[aria-pressed=true]){background:var(--brand-pale);color:var(--brand-deep);font-weight:700}
+.siBars svg{width:78%;height:100%;max-width:32px}
+.siBars .siOld{fill:#b8c7d0}
+.siBars .siNow{fill:var(--brand)}
+.siDetails{margin-top:var(--chart-gap);scroll-margin-top:18px}
+.siScroll{max-height:490px;overflow:auto;overscroll-behavior:contain}
+.siScroll :is(th,td){padding:11px 9px;text-align:right}
+.siScroll :is(th,td):nth-child(-n+4){text-align:left}
+.siScroll tfoot td{position:sticky;bottom:0;font-weight:650;background:var(--brand-soft)}
+.siScroll td{font-size:13px}
+@media(prefers-reduced-motion:no-preference){.siBars rect,.siValues rect:last-child{transform-box:fill-box;transform-origin:bottom;animation:siFill .3s ease-out}@keyframes siFill{from{transform:scaleY(.28)}}}
+@media(max-width:1140px){
+ .siGrid{grid-template-columns:minmax(0,1fr)}
+ .siBars{max-height:220px}
+}
+@media(max-width:900px){
+ .siScroll table,.siScroll tbody,.siScroll tr,.siScroll tfoot{display:block}
+ .siScroll thead{display:none}
+ .siScroll tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:13px 6px;border-top:1px solid var(--line)}
+ .siScroll td,.siScroll tfoot td{position:static;display:block;text-align:left;border:0;padding:0}
+ .siScroll tfoot{background:var(--brand-soft)}
+ .siScroll td:before{content:attr(data-label);font-size:11px;display:block;color:var(--muted)}
+ .siScroll{max-height:62vh}
+}
+@media(max-width:720px){
+ #salesOpen{grid-column:1/-1}
+ #live .board.salesInsight .page-head .actions{grid-template-columns:1fr 1fr}
+ #live .board.salesInsight .page-head #siBack{grid-column:1/-1}
+ .siLabels,.siLine{grid-template-columns:1.22fr 1fr 1fr .96fr 10px;gap:4px;font-size:12px;padding:10px 0}
+ .siLabels span:nth-child(5),.siLabels span:nth-child(6),.siLine>span:nth-child(5),.siLine>span:nth-child(6){display:none}
+ .siHead h3{font-size:16px}
+ .siBars button{font-size:10px}
+ .siBars button span{letter-spacing:-.8px}
+ .siBars{max-height:190px}
+ .siTrend .siHead span{font-size:11px}
+ .siControls,.siFilters{gap:6px}
+ .siFilters button{padding:5px 8px}
+ .siName small{font-size:10px}
+ .siTabs button{padding:5px 9px}
+ .siGrid p{font-size:12px}
+ .siExplain{font-size:12px}
+ .siScroll td{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+ .siScroll tr{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+}
+@media(max-width:370px){
+ .salesInsight .statVal small{font-size:11px}
+ .salesInsight .statVal b{font-size:20px}
+ .siLine,.siLabels{font-size:11px}
+ .siBars button span{font-size:9px}
+}

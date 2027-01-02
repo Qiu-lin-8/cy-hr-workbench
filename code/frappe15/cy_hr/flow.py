@@ -48,17 +48,27 @@ def present(view,result=None,changed=False):
     if view['role'] in ('hr','boss'):
         # Compute the safe aggregates before access.present removes HR-only source fields.
         modules=modules_for(raw,view)
+        from . import ledger
+        modules['ledger']=ledger.project(raw,view)
+        modules['handoff']=ledger.receipt(view['month'])
+        if view['role']=='boss':
+            from . import executive
+            modules['executive']=executive.project(raw,view)
         source=followup.topics(raw,modules,view['month'],raw['_feedback'])
         if changed:
             followup.reopen(source,view['month'])
         modules['work']=followup.project(source,view['month'])
-        modules['recruitment']=staffing.recruitment(raw,view['month'])
+        if view['role']=='hr':
+            modules['recruitmentCases']=[]
+        modules['recruitment']=staffing.recruitment(raw,view['month'],modules.get('recruitmentCases'))
     messages=feedback.visible(raw.pop('_feedback'),view)
     if messages: modules['feedback']=messages
     current=access.present(raw,view,result)
     current.update(modules)
     if view['role']=='hr':
         current['rosterHistory']=roster.history()
+        from . import rules
+        current['roleRules']=rules.catalog()
     return current
 
 def dispatch(data):
@@ -78,7 +88,19 @@ def dispatch(data):
             frappe.flags.mute_emails=True
         if action in ('roster_preview','roster_confirm'):
             return roster.handle(action,data,state()['people'])
-        if action.startswith('staffing_'):
+        if action in ('ledger_preview','ledger_inbox_preview'):
+            from . import ledger
+            return ledger.inspect(state(),data,view)
+        if action in ('ledger_send','ledger_return'):
+            from . import ledger
+            result=ledger.transfer(data,view)
+        elif action=='ledger_commit':
+            from . import ledger
+            result=ledger.commit(state(),data,view)
+        elif action=='rule_save':
+            from . import rules
+            result=rules.save(data,view)
+        elif action.startswith('staffing_'):
             result=staffing.act(data,state(),view)
         elif action.startswith('dev_') or action in ('coach_plan','coach_finish','probation_visit'):
             result=development.act(data,state(),view)

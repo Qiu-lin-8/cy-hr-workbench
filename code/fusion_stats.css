@@ -1,0 +1,71 @@
+.fsCard{padding:22px 24px;border:1px solid #e4e8ef;border-radius:16px;background:#fff;min-width:0;color:#1f2b40;container-type:inline-size;font-variant-numeric:tabular-nums}
+.fsHead,.fsSource{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fsHead h2{font-size:18px;color:inherit;font-weight:650;line-height:1.5;margin:0}
+.fsCard button{padding:0;border:0;background:transparent;color:inherit;font:inherit;line-height:1.5}
+.fsCard .fsLink{display:flex;align-items:center;gap:3px;color:#65758c;font-size:13px}
+.fsCard .fsLink:hover,.fsCard .fsRegionRow:hover{color:var(--brand-text)}
+.fsMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:15px 0 17px;margin-bottom:13px;border-bottom:1px solid #e7eaf0}
+.fsMetrics button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:9px 10px;border:1px solid transparent;border-radius:12px;text-align:left}
+.fsMetrics button:hover{background:#f8f9fb}
+.fsMetrics button[aria-pressed=true]{background:#fff6ef;border-color:#f0d5c3;color:var(--brand-action)}
+.fsMetrics button>span{font-size:13px;color:#61738b}
+.fsMetrics button[aria-pressed=true]>span{color:var(--brand-action)}
+.fsMetrics strong{font-family:"Segoe UI",sans-serif;font-size:clamp(20px,4.2cqw,29px);font-weight:650;line-height:1.36;letter-spacing:-.4px;overflow-wrap:anywhere}
+.fsMetrics strong span{font-size:13px;font-weight:500;letter-spacing:0;padding-left:3px}
+.fsMetrics small,.fsCaption small,.fsHint,.fsSource{color:#62738a;font-size:12px;line-height:1.6}
+.fsMetrics em{font-style:normal}
+.fsMetrics .fsUp{color:#197464}
+.fsMetrics .fsDown{color:#ad4f27}
+.fsCaption{margin-bottom:11px}
+.fsCaption small{font-size:13px}
+.fsGraph{color:#ba5623}
+.fsOverview[data-fs-mode="1"] .fsGraph{color:#317e72}
+.fsOverview[data-fs-mode="2"] .fsGraph{color:#536fab}
+.fsOverview[data-fs-mode="3"] .fsGraph{color:#8164aa}
+.fsGraph text{font-size:12px;fill:currentColor;text-anchor:middle;font-weight:600}
+.fsGraph .fsNoValue{fill:#718196;font-weight:400}
+.fsGraph g{cursor:pointer}
+.fsGraph g:hover circle:first-of-type{r:6px}
+.fsGraph>svg{display:block}
+.fsAxis{display:flex;align-items:center;gap:0}
+.fsAxis button{flex:1;min-width:0;font-size:12px;padding:4px 0;color:#698099;justify-content:center}
+.fsAxis button:hover,.fsAxis button[aria-current=true]{color:var(--brand-text);background:var(--brand-soft)}
+.fsBlank{padding:45px 15px;text-align:center;color:var(--muted)}
+.fsHint{margin:12px 0 0}
+.fsSource{margin:18px 0 10px;gap:6px;font-size:13px}
+.fsSource span:first-child{font-size:12px;color:var(--brand-text);background:#fff2e6;padding:4px 8px;border-radius:6px}
+.fsSource b{font-size:18px;font-weight:650;color:var(--ink)}
+.fsSwitch{display:flex;align-items:center;padding:3px;border-radius:9px;background:#f1f4f7}
+.fsSwitch button{padding:5px 12px;border-radius:7px;color:#5a6d82;font-size:13px}
+.fsSwitch button[aria-pressed=true]{background:#fff;color:var(--brand-text);box-shadow:0 2px 4px #20374312;font-weight:650}
+.fsBasis{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;color:#5e7087;font-size:13px;padding:5px 0 9px;border-bottom:1px solid var(--line)}
+.fsBasis b{color:var(--ink);font-size:17px;margin-left:auto}
+.salesInsight .boardStats .statBox.fsLinkedStat{border-color:var(--brand-light);background:var(--brand-soft)}
+@container (max-width:470px){
+ .fsBasis{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px}
+ .fsBasis b{grid-row:1/3;grid-column:2}
+ .fsSwitch button{font-size:12px;padding:5px 8px}
+}
+.fsCard .fsRegionRow{display:grid;width:100%;grid-template-columns:42px minmax(0,1fr) 58px 15px;align-items:center;gap:10px;font-size:14px;padding:14px 0}
+.fsRegionRow strong{text-align:right;font-weight:600}
+.fsRegionRow b{text-align:left;font-weight:500}
+.fsRegionRow>svg:last-child{color:#60758b}
+.fsDrill p{margin:10px 0;color:var(--muted);font-size:13px}
+.fsDrill button{display:grid;text-align:left;width:100%;grid-template-columns:minmax(80px,1fr) minmax(0,2fr) 16px;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 3px;overflow-wrap:anywhere}
+.fsDrill span{font-size:13px;text-align:right}
+.fsDrill small{display:block;font-weight:400}
+@container (max-width:540px){
+ .fsMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:10px 0}
+ .fsMetrics button{padding:7px 8px;gap:1px}
+ .fsMetrics strong{font-size:22px}
+ .fsCaption small,.fsHint,.fsMetrics small{font-size:12px}
+ .fsMetrics button>span{font-size:12px}
+ .fsGraph text,.fsAxis button{font-size:11px}
+ .fsHead h2{font-size:16px}
+ .fsCard .fsRegionRow{gap:8px;padding:11px 0}
+}
+@media(max-width:700px){.fsCard{padding:16px 14px}.fsDrill button{grid-template-columns:80px minmax(0,1fr) 16px}}
+@media(prefers-reduced-motion:no-preference){
+ .fsGraph>svg,.fsRegionRow rect:nth-child(2){animation:fsShow .3s ease-out}
+ @keyframes fsShow{from{opacity:.35}}
+}

@@ -1,0 +1,35 @@
+#dialog:has(#ledgerForm){width:min(770px,95vw);max-height:91dvh}
+#ledgerForm{display:grid;gap:14px;min-width:0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#ledgerForm>*{min-width:0}
+#ledgerForm p{margin:5px 0}
+#ledgerForm .lgIntro{background:#fff5ec;border-radius:12px;padding:15px 18px;color:#594434}
+.lgIntro a,#ledgerForm #lgMessage,.lgLine strong{color:var(--brand-text)}
+.lgActions,.lgHead,.lgLine>div,#ledgerForm .lgConsent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lgHead,.lgLine>div{justify-content:space-between}
+#ledgerForm .lgHead h3{margin:7px 0}
+.lgLine,.lgSource>div{border-top:1px solid var(--line);padding:11px 0;font-variant-numeric:tabular-nums}
+.lgLine>div:first-child>span,.lgSource>div,#ledgerForm small{font-size:12px;color:#586878}
+#ledgerForm summary{cursor:pointer;color:var(--brand-text);font-size:13px;padding:5px 0}
+.lgLine>details{margin-top:3px}
+.lgSource{padding:0 12px;background:#f6f8fa}
+.lgSource>div{display:flex;flex-wrap:wrap;gap:5px 20px}
+.lgSource b{color:var(--ink)}
+.lgProgress{display:grid;gap:6px;margin:6px 0}
+.lgProgress button{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;background:#f7f9fb;border-color:transparent;padding:12px}
+.lgProgress button:hover{border-color:var(--brand)}
+#ledgerForm label{display:grid;gap:6px;margin:10px 0}
+#ledgerForm .lgConsent{display:grid;grid-template-columns:auto 1fr;align-items:start;font-size:13px}
+#ledgerForm input[type=checkbox]{accent-color:var(--brand);width:16px;min-height:16px;height:16px;margin-top:3px}
+#ledgerForm .lgInvalid strong,.lgError{color:#b43526}
+#ledgerForm #lgMessage:empty{display:none}
+#ledgerForm #lgSave{width:100%}
+.lgInbox{padding:12px 16px;border:1px solid var(--brand-line);border-radius:12px}
+.lgInbox small{display:block}
+.lgInbox details{margin-top:6px}
+#ledgerForm button:disabled{opacity:.52;cursor:default}
+@media(max-width:600px){
+ #ledgerForm{font-size:13px}
+ #ledgerForm button{padding:9px;font-size:13px}
+ #ledgerForm .lgIntro{padding:12px}
+ .lgSource>div{display:grid;gap:3px}
+}
